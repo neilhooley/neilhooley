@@ -409,9 +409,9 @@ const Home = {
       <div class="chart">${cols.map((d) => {
         const k = dayKey(d), v = t.days[k] || 0, m = Math.round(v / 60);
         const isTest = d.getTime() === TEST_DAY.getTime();
-        return `<div class="c ${k === todayK ? 'today' : ''} ${isTest ? 'test' : ''}"><div class="v">${m ? m + 'm' : ''}</div><div class="b ${v ? '' : 'zero'}" style="height:${isTest && !v ? 100 : Math.max(3, (v / max) * 100)}%"></div><div class="m">${isTest ? 'TEST' : d.toLocaleDateString(undefined, { month: 'numeric', day: 'numeric' })}</div></div>`;
+        return `<div class="c ${k === todayK ? 'today' : ''} ${isTest ? 'test' : ''}"><div class="v">${m ? m + 'm' : ''}</div><div class="b ${v ? '' : 'zero'}" style="height:${isTest && !v ? 100 : Math.max(3, (v / max) * 100)}%"></div><div class="m">${isTest ? '🏁' : d.getDate()}</div></div>`;
       }).join('')}</div>
-      <p class="sub" style="color:var(--muted);font-size:13px;margin:8px 0 0">Minutes practiced each day. Time counts while the page is open and in use, on any device.</p>`;
+      <p class="sub" style="color:var(--muted);font-size:13px;margin:8px 0 0">Minutes practiced each day in December (🏁 = test day). Time counts while the page is open and in use, on any device.</p>`;
   },
 };
 // Refresh the home numbers every minute while it is showing.
