@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Mark's DE Driver Test Practice</title>
-<meta name="claude:search" content="A practice quiz for the Delaware Class D driver knowledge test. Choose a kiosk-style timed-feel real test of 32 questions or a coaching mode that explains every answer with manual page references. Includes drawn road signs, topic breakdowns, and review of missed questions.">
+<meta name="claude:search" content="A practice quiz for the Delaware Class D driver knowledge test. Choose a kiosk-style timed-feel real test of 32 questions or a coaching mode that explains every answer with manual page references. Includes drawn road signs, topic breakdowns, review of missed questions, and progress that syncs across devices.">
 <style>
   :root {
     --ink: #1c2430; --muted: #5b6676; --bg: #f4f6f9; --card: #fff; --line: #dde3ea;
@@ -48,6 +48,9 @@
   .hist .p { color: var(--good); font-weight: 700; } .hist .f { color: var(--bad); font-weight: 700; }
   .btnrow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
   .sbtn { border: 2px solid var(--accent2); background: #f4f1ff; color: #4a32c9; border-radius: 10px; padding: 9px 12px; font-weight: 700; font-size: 14px; }
+  .syncbadge { margin-top: 14px; font-size: 13.5px; color: var(--muted); background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; }
+  .syncbadge.synced { color: #1f7a3f; border-color: #bfe7cf; background: #f1fbf5; }
+  .syncbadge.offline { color: #8a5200; border-color: #ffd9a8; background: #fff8ec; }
   .disclaimer { margin-top: 28px; font-size: 12.5px; color: var(--muted); max-width: 620px; text-align: center; line-height: 1.5; }
 
   /* ---------------- KIOSK (REAL TEST) ---------------- */
@@ -171,6 +174,7 @@
     </button>
   </div>
   <div class="stats" id="stats"></div>
+  <div id="syncbadge" class="syncbadge">Connecting…</div>
   <div id="progress" class="prog"></div>
   <p class="disclaimer">Personal study aid for Mark. Not affiliated with or endorsed by the Delaware Division of Motor Vehicles. Questions are written from the official Delaware Driver Manual but are not the actual test questions. The manual is the final word.</p>
 </section>
@@ -213,9 +217,49 @@ function present(q) {
 function record(q, ok) {
   const m = store.get('mastery', {});
   const r = m[q.id] || { seen: 0, right: 0 };
-  r.seen++; if (ok) r.right++; r.last = ok ? 1 : 0;
-  m[q.id] = r; store.set('mastery', m);
+  r.seen++; if (ok) r.right++; r.last = ok ? 1 : 0; r.t = Date.now();
+  m[q.id] = r; store.set('mastery', m); Sync.queue();
 }
+
+/* ---------- cross-device sync (no login: one shared profile for Mark) ---------- */
+const Sync = {
+  url: 'https://mark-dmv-sync.sweethooligans-hq.workers.dev/progress',
+  status: 'local', last: 0, timer: null,
+  merge(a, b) {
+    const m = { ...(a.mastery || {}) };
+    for (const [id, r] of Object.entries(b.mastery || {})) {
+      const x = m[id];
+      if (!x || r.seen > x.seen || (r.seen === x.seen && (r.t || 0) > (x.t || 0))) m[id] = r;
+    }
+    const byD = {}; [...(a.history || []), ...(b.history || [])].forEach((h) => (byD[h.d] = h));
+    const history = Object.values(byD).sort((x, y) => x.d - y.d).slice(-50);
+    return { mastery: m, history };
+  },
+  local() { return { mastery: store.get('mastery', {}), history: store.get('history', []) }; },
+  async pull() {
+    const res = await fetch(this.url, { cache: 'no-store' });
+    if (!res.ok) throw new Error('pull ' + res.status);
+    return res.json();
+  },
+  async sync() {
+    try {
+      const merged = this.merge(this.local(), await this.pull());
+      store.set('mastery', merged.mastery); store.set('history', merged.history);
+      const put = await fetch(this.url, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(merged) });
+      if (!put.ok) throw new Error('push ' + put.status);
+      this.status = 'synced'; this.last = Date.now();
+    } catch (e) { this.status = 'offline'; }
+    this.badge();
+    return this.status;
+  },
+  queue() { clearTimeout(this.timer); this.timer = setTimeout(() => this.sync(), 1500); },
+  badge() {
+    const el = $('syncbadge'); if (!el) return;
+    const t = this.last ? new Date(this.last).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '';
+    el.textContent = this.status === 'synced' ? `☁️ Progress saved online · works on any device · synced ${t}` : this.status === 'offline' ? '⚠️ Offline right now. Progress is saved on this device and will sync when you reconnect.' : 'Connecting…';
+    el.className = 'syncbadge ' + this.status;
+  },
+};
 function topicStats() {
   const m = store.get('mastery', {}); const out = {};
   for (const t in TOPICS) out[t] = { seen: 0, right: 0, total: 0 };
@@ -358,7 +402,7 @@ const Kiosk = {
     const pass = this.ok >= 26; const score = this.ok; this.locked = false;
     const h = store.get('history', []);
     const rows = {}; this.log.forEach((x) => { const r = (rows[x.q.t] = rows[x.q.t] || { n: 0, ok: 0 }); r.n++; if (x.ok) r.ok++; });
-    h.push({ d: Date.now(), score, pass, n: this.log.length, bad: this.bad, rows }); store.set('history', h.slice(-50));
+    h.push({ d: Date.now(), score, pass, n: this.log.length, bad: this.bad, rows }); store.set('history', h.slice(-50)); Sync.sync();
     $('k-qn').textContent = 'Test complete';
     const stopped = this.log.length < this.qs.length ? (pass ? `The test ended at question ${this.log.length} because you reached 26 correct.` : `The test ended at question ${this.log.length} because you missed 7. On the real test, that is a fail.`) : '';
     $('k-panel').innerHTML = `
@@ -502,6 +546,10 @@ document.addEventListener('keydown', (e) => {
 });
 
 App.home();
+Sync.badge();
+Sync.sync().then(() => { if (!$('home').classList.contains('hidden')) App.home(); Sync.badge(); });
+window.addEventListener('online', () => Sync.sync());
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') Sync.sync().then(() => { if (!$('home').classList.contains('hidden')) App.home(); }); });
 </script>
 </body>
 </html>
