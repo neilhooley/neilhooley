@@ -64,7 +64,7 @@
   .tile { background: #f6f8fb; border-radius: 12px; padding: 12px 14px; }
   .tile b { display: block; font-size: 24px; letter-spacing: -.02em; }
   .tile span { font-size: 13px; color: var(--muted); }
-  .chart { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; align-items: end; height: 130px; margin-top: 16px; }
+  .chart { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 5px; align-items: end; height: 130px; margin-top: 16px; }
   .chart .c { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 4px; }
   .chart .b { width: 100%; max-width: 34px; border-radius: 6px 6px 3px 3px; background: linear-gradient(180deg, #7c5cff, #2f6fdf); min-height: 3px; }
   .chart .b.zero { background: #e6eaf0; }
@@ -248,7 +248,7 @@ function record(q, ok) {
 }
 
 /* ---------- practice tracker: study time per day, per device (so devices never double count) ---------- */
-const TEST_DAY = new Date(2026, 11, 20); // Dec 20, 2026 (local time)
+const TEST_DAY = new Date(2026, 11, 21); // Monday, Dec 21, 2026 (local time)
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const Track = {
   dev: (() => { let d = store.get('dev'); if (!d) { d = Math.random().toString(36).slice(2, 10); store.set('dev', d); } return d; })(),
@@ -394,7 +394,7 @@ const Home = {
     const hrs = Math.floor(t.secs / 3600), mins = Math.round((t.secs % 3600) / 60);
     const time = hrs ? `${hrs}h ${mins}m` : `${mins}m`;
     const start = new Date(2026, 11, 9), cols = [];
-    for (let i = 0; i < 12; i++) { const d = new Date(start); d.setDate(start.getDate() + i); cols.push(d); }
+    for (let i = 0; i < 13; i++) { const d = new Date(start); d.setDate(start.getDate() + i); cols.push(d); }
     const max = Math.max(1800, ...cols.map((d) => t.days[dayKey(d)] || 0));
     const todayK = dayKey();
     $('tracker').innerHTML = `
