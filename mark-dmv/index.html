@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Mark's DE Driver Test Practice</title>
+<meta name="claude:search" content="A practice quiz for the Delaware Class D driver knowledge test. Choose a kiosk-style timed-feel real test of 32 questions or a coaching mode that explains every answer with manual page references. Includes drawn road signs, topic breakdowns, and review of missed questions.">
+<style>
+  :root {
+    --ink: #1c2430; --muted: #5b6676; --bg: #f4f6f9; --card: #fff; --line: #dde3ea;
+    --good: #1f9d55; --bad: #d64545; --accent: #2f6fdf; --accent2: #7c5cff; --warm: #ffb547;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: var(--ink); background: var(--bg); }
+  button { font: inherit; cursor: pointer; }
+  .hidden { display: none !important; }
+  .sign-svg { width: 100%; height: 100%; }
+
+  /* ---------------- HOME ---------------- */
+  #home { min-height: 100%; display: flex; flex-direction: column; align-items: center; padding: 32px 18px 40px;
+    background: radial-gradient(1200px 500px at 50% -100px, #dfe9ff 0%, var(--bg) 60%); }
+  .brand { text-align: center; max-width: 720px; }
+  .brand .pill { display: inline-block; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); background: #e6eefc; padding: 6px 12px; border-radius: 999px; font-weight: 700; }
+  .brand h1 { font-size: clamp(28px, 5vw, 42px); margin: 14px 0 8px; letter-spacing: -.02em; }
+  .brand p { color: var(--muted); margin: 0 auto; max-width: 560px; line-height: 1.5; }
+  .modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; width: 100%; max-width: 820px; margin-top: 28px; }
+  .mode { text-align: left; border: 1px solid var(--line); border-radius: 18px; padding: 22px; background: var(--card); box-shadow: 0 6px 24px rgba(20,40,80,.06); transition: transform .12s, box-shadow .12s; }
+  .mode:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(20,40,80,.12); }
+  .mode .ic { width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; font-size: 24px; margin-bottom: 12px; }
+  .mode h2 { margin: 0 0 6px; font-size: 21px; }
+  .mode p { margin: 0; color: var(--muted); line-height: 1.45; font-size: 15px; }
+  .mode .go { margin-top: 16px; font-weight: 700; color: var(--accent); }
+  .mode.real .ic { background: #e8edf5; }
+  .mode.coach .ic { background: linear-gradient(135deg, #e9e3ff, #dff3ff); }
+  .stats { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 22px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 16px; font-size: 14px; color: var(--muted); }
+  .stat b { color: var(--ink); font-size: 18px; display: block; }
+  .prog { width: 100%; max-width: 820px; margin-top: 22px; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+  .prog .box { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 18px 20px; }
+  .prog h3 { margin: 0 0 4px; font-size: 17px; }
+  .prog .sub { color: var(--muted); font-size: 13.5px; margin: 0 0 8px; }
+  .prog .bd { margin: 0; }
+  .prog .bd-row { grid-template-columns: 1fr 90px 54px; font-size: 14px; }
+  .hist { display: grid; gap: 6px; }
+  .hist div { display: flex; justify-content: space-between; font-size: 14px; padding: 7px 10px; border-radius: 8px; background: #f6f8fb; }
+  .hist .p { color: var(--good); font-weight: 700; } .hist .f { color: var(--bad); font-weight: 700; }
+  .btnrow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .sbtn { border: 2px solid var(--accent2); background: #f4f1ff; color: #4a32c9; border-radius: 10px; padding: 9px 12px; font-weight: 700; font-size: 14px; }
+  .disclaimer { margin-top: 28px; font-size: 12.5px; color: var(--muted); max-width: 620px; text-align: center; line-height: 1.5; }
+
+  /* ---------------- KIOSK (REAL TEST) ---------------- */
+  #kiosk { min-height: 100%; display: flex; flex-direction: column; background: #d9dde3; font-family: Arial, Helvetica, sans-serif; }
+  .k-head { background: #12325e; color: #fff; display: flex; align-items: center; justify-content: space-between; padding: 14px 22px; border-bottom: 4px solid #c9a227; }
+  .k-head .t1 { font-size: 20px; font-weight: 700; letter-spacing: .02em; }
+  .k-head .t2 { font-size: 12px; opacity: .8; }
+  .k-head .qn { font-size: 18px; font-weight: 700; }
+  .k-body { flex: 1; display: flex; justify-content: center; padding: 22px 14px; }
+  .k-panel { background: #fff; width: 100%; max-width: 980px; border: 2px solid #9aa6b5; border-radius: 4px; display: flex; flex-direction: column; }
+  .k-tally { display: flex; justify-content: space-between; align-items: center; background: #eef1f5; border-bottom: 2px solid #c3cbd6; padding: 10px 18px; font-size: 16px; }
+  .k-tally .box { display: inline-block; min-width: 46px; text-align: center; padding: 4px 8px; border: 2px solid #9aa6b5; background: #fff; font-weight: 700; margin-left: 6px; }
+  .k-q { padding: 22px 28px 6px; }
+  .k-q .img { width: 230px; height: 230px; margin: 0 auto 16px; border: 1px solid #ccd3dc; padding: 10px; background: #fafbfc; }
+  .k-q .txt { font-size: clamp(20px, 2.6vw, 27px); line-height: 1.35; font-weight: 700; color: #12325e; }
+  .k-answers { padding: 10px 28px 8px; display: grid; gap: 10px; }
+  .k-ans { display: flex; align-items: center; gap: 16px; text-align: left; background: #fff; border: 2px solid transparent; border-radius: 4px; padding: 12px 14px; font-size: clamp(17px, 2.1vw, 22px); color: #111; }
+  .k-ans:hover:not([disabled]) { background: #f2f5f9; }
+  .k-ans .rad { width: 30px; height: 30px; flex: none; border: 2px solid #333; border-radius: 50%; display: grid; place-items: center; background: #fff; }
+  .k-ans.sel { border-color: #12325e; background: #eef3fa; }
+  .k-ans.sel .rad::after { content: ""; width: 16px; height: 16px; border-radius: 50%; background: #12325e; }
+  .k-ans.correct { background: #ffff00; font-weight: 700; text-decoration: underline; }
+  .k-ans[disabled] { cursor: default; }
+  .k-msg { padding: 4px 28px 0; color: #c8102e; font-weight: 700; font-size: 17px; line-height: 1.5; }
+  .k-msg.ok { color: #1f7a3f; }
+  .k-foot { flex-wrap: wrap; margin-top: auto; padding: 16px 28px 22px; display: flex; justify-content: space-between; align-items: center; gap: 12px; border-top: 2px solid #e1e6ec; }
+  .k-btn { background: #12325e; color: #fff; border: none; padding: 16px 34px; font-size: 20px; font-weight: 700; border-radius: 4px; }
+  .k-btn[disabled] { background: #9aa6b5; cursor: not-allowed; }
+  .k-btn.alt { background: #fff; color: #12325e; border: 2px solid #12325e; }
+  .k-note { color: #4a5563; font-size: 14px; }
+  .k-center { padding: 34px 34px; font-size: 20px; line-height: 1.55; }
+  .k-center h2 { margin-top: 0; font-size: 28px; color: #12325e; }
+  .k-center ul { padding-left: 22px; }
+  .k-result { text-align: center; padding: 30px 20px 10px; }
+  .k-result .big { font-size: 56px; font-weight: 800; letter-spacing: .04em; }
+  .k-result .big.pass { color: var(--good); } .k-result .big.fail { color: var(--bad); }
+  .k-result .sc { font-size: 22px; margin-top: 6px; }
+  .opt { display: flex; align-items: center; gap: 10px; font-size: 16px; margin: 10px 0; }
+  .opt input { width: 22px; height: 22px; }
+
+  /* breakdown (shared) */
+  .bd { max-width: 720px; margin: 18px auto 0; text-align: left; }
+  .bd-row { display: grid; grid-template-columns: 1fr 150px 54px; gap: 12px; align-items: center; padding: 7px 0; font-size: 15px; border-bottom: 1px solid #eef1f4; }
+  .bar { height: 10px; background: #e6eaf0; border-radius: 99px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; border-radius: 99px; }
+  .missed { max-width: 760px; margin: 18px auto; text-align: left; }
+  .missed .m { border: 1px solid var(--line); border-left: 5px solid var(--bad); border-radius: 8px; padding: 12px 14px; margin: 10px 0; background: #fff; font-size: 15px; line-height: 1.45; }
+  .missed .m .ref { color: var(--muted); font-size: 13px; margin-top: 4px; }
+
+  /* ---------------- COACH ---------------- */
+  #coach { min-height: 100%; background: linear-gradient(180deg, #f6f4ff 0%, #f3f8ff 40%, var(--bg) 100%); }
+  .c-top { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; max-width: 860px; margin: 0 auto; }
+  .c-top .back { background: none; border: none; color: var(--muted); font-weight: 600; }
+  .c-top .streak { font-weight: 700; color: #b26b00; background: #fff3dc; border-radius: 999px; padding: 6px 12px; font-size: 14px; }
+  .c-wrap { max-width: 860px; margin: 0 auto; padding: 0 18px 40px; }
+  .c-prog { height: 8px; background: #e4e3f5; border-radius: 99px; overflow: hidden; margin-bottom: 18px; }
+  .c-prog i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent2), var(--accent)); transition: width .3s; }
+  .c-card { background: #fff; border-radius: 22px; padding: 26px; box-shadow: 0 10px 40px rgba(60,50,140,.10); }
+  .c-tag { display: inline-block; font-size: 12px; font-weight: 700; color: var(--accent2); background: #efeaff; padding: 5px 10px; border-radius: 999px; }
+  .c-q { display: flex; gap: 22px; align-items: center; margin: 14px 0 18px; }
+  .c-q .txt { font-size: clamp(19px, 2.4vw, 24px); font-weight: 700; line-height: 1.35; flex: 1; }
+  .c-q .img { width: 160px; height: 160px; flex: none; background: #eef1f6; border-radius: 16px; padding: 10px; }
+  .c-ans { display: grid; gap: 10px; }
+  .c-a { text-align: left; border: 2px solid var(--line); background: #fbfcfe; border-radius: 14px; padding: 14px 16px; font-size: 17px; display: flex; gap: 12px; align-items: center; transition: border-color .12s, background .12s; }
+  .c-a:hover:not([disabled]) { border-color: #b9b2ff; background: #f7f5ff; }
+  .c-a .k { width: 28px; height: 28px; border-radius: 8px; background: #eef0f6; display: grid; place-items: center; font-size: 13px; font-weight: 700; color: var(--muted); flex: none; }
+  .c-a.right { border-color: var(--good); background: #eaf8f0; }
+  .c-a.right .k { background: var(--good); color: #fff; }
+  .c-a.wrong { border-color: var(--bad); background: #fdeeee; }
+  .c-a.wrong .k { background: var(--bad); color: #fff; }
+  .c-a[disabled] { cursor: default; color: var(--ink); }
+  .c-a[disabled]:not(.right):not(.wrong) { opacity: .55; }
+  .c-fb { margin-top: 16px; border-radius: 14px; padding: 16px 18px; line-height: 1.5; font-size: 16px; }
+  .c-fb.good { background: #eaf8f0; border: 1px solid #bfe7cf; }
+  .c-fb.bad { background: #fff4e5; border: 1px solid #ffd9a8; }
+  .c-fb .h { font-weight: 800; margin-bottom: 4px; }
+  .c-fb .ref { color: var(--muted); font-size: 13.5px; margin-top: 8px; }
+  .c-next { margin-top: 18px; width: 100%; padding: 15px; border: none; border-radius: 14px; color: #fff; font-size: 17px; font-weight: 700; background: linear-gradient(90deg, var(--accent2), var(--accent)); }
+  .c-setup h2 { margin: 0 0 6px; }
+  .c-setup p { color: var(--muted); margin: 0 0 16px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { border: 2px solid var(--line); background: #fff; border-radius: 999px; padding: 8px 14px; font-size: 14px; font-weight: 600; }
+  .chip.on { border-color: var(--accent2); background: #f1edff; color: #4a32c9; }
+  .chip small { color: var(--muted); font-weight: 500; }
+  .c-row { margin: 18px 0; }
+  .c-row label { font-weight: 700; display: block; margin-bottom: 8px; }
+  .c-done { text-align: center; }
+  .c-done .emoji { font-size: 54px; }
+  @media (max-width: 640px) {
+    .k-q { flex-direction: column-reverse; align-items: center; padding: 18px; }
+    .k-q .img { width: 150px; height: 150px; }
+    .k-head { padding: 10px 14px; } .k-head .t1 { font-size: 16px; } .k-head .t2 { display: none; } .k-head .qn { font-size: 15px; white-space: nowrap; }
+    .k-tally { font-size: 13px; padding: 8px 10px; } .k-tally .box { min-width: 34px; }
+    .k-answers, .k-foot { padding-left: 16px; padding-right: 16px; }
+    .c-q { flex-direction: column-reverse; }
+    .bd-row { grid-template-columns: 1fr 90px 46px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= HOME ================= -->
+<section id="home">
+  <div class="brand">
+    <span class="pill">Delaware Class D · Practice</span>
+    <h1>Let's get you that license, Mark.</h1>
+    <p>254 questions built from the current Delaware Driver Manual (July 2026), each checked against the page it cites. The real test is 32 questions and you need 26 right to pass.</p>
+  </div>
+  <div class="modes">
+    <button class="mode coach" onclick="Coach.setup()">
+      <div class="ic">🎯</div>
+      <h2>Coach Mode</h2>
+      <p>Learn as you go. Every answer is explained with the manual page, missed questions come back, and you can drill your weak topics.</p>
+      <div class="go">Start practicing →</div>
+    </button>
+    <button class="mode real" onclick="Kiosk.intro()">
+      <div class="ic">🖥️</div>
+      <h2>Real Test</h2>
+      <p>Set up like the DMV's own test screens: 32 questions, three choices each, one at a time, no going back. Pass at 26.</p>
+      <div class="go">Take a practice test →</div>
+    </button>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div id="progress" class="prog"></div>
+  <p class="disclaimer">Personal study aid for Mark. Not affiliated with or endorsed by the Delaware Division of Motor Vehicles. Questions are written from the official Delaware Driver Manual but are not the actual test questions. The manual is the final word.</p>
+</section>
+
+<!-- ================= KIOSK ================= -->
+<section id="kiosk" class="hidden">
+  <div class="k-head">
+    <div><div class="t1">CLASS D KNOWLEDGE TEST</div><div class="t2">Practice simulation · not affiliated with the Delaware DMV</div></div>
+    <div class="qn" id="k-qn"></div>
+  </div>
+  <div class="k-body"><div class="k-panel" id="k-panel"></div></div>
+</section>
+
+<!-- ================= COACH ================= -->
+<section id="coach" class="hidden">
+  <div class="c-top">
+    <button class="back" onclick="App.home()">← Home</button>
+    <span class="streak hidden" id="c-streak"></span>
+  </div>
+  <div class="c-wrap" id="c-wrap"></div>
+</section>
+
+<script src="signs.js"></script>
+<script src="questions.js"></script>
+<script>
+/* ---------- helpers ---------- */
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const LET = ['A', 'B', 'C', 'D', 'E'];
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem('markdmv.' + k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('markdmv.' + k, JSON.stringify(v)); } catch {} },
+};
+// Shuffle answer order per presentation, keep track of the correct one.
+function present(q) {
+  const order = shuffle(q.c.map((_, i) => i));
+  return { ...q, choices: order.map((i) => q.c[i]), correct: order.indexOf(q.a) };
+}
+function record(q, ok) {
+  const m = store.get('mastery', {});
+  const r = m[q.id] || { seen: 0, right: 0 };
+  r.seen++; if (ok) r.right++; r.last = ok ? 1 : 0;
+  m[q.id] = r; store.set('mastery', m);
+}
+function topicStats() {
+  const m = store.get('mastery', {}); const out = {};
+  for (const t in TOPICS) out[t] = { seen: 0, right: 0, total: 0 };
+  QUESTIONS.forEach((q) => { const s = out[q.t]; s.total++; const r = m[q.id]; if (r) { s.seen += r.seen; s.right += r.right; } });
+  return out;
+}
+function breakdownHTML(rows) {
+  return '<div class="bd">' + Object.keys(TOPICS).filter((t) => rows[t] && rows[t].n).map((t) => {
+    const r = rows[t], pct = Math.round((r.ok / r.n) * 100);
+    const col = pct >= 81 ? 'var(--good)' : pct >= 60 ? 'var(--warm)' : 'var(--bad)';
+    return `<div class="bd-row"><div>${TOPICS[t]}</div><div class="bar"><i style="width:${pct}%;background:${col}"></i></div><div><b>${r.ok}/${r.n}</b></div></div>`;
+  }).join('') + '</div>';
+}
+function missedHTML(list) {
+  if (!list.length) return '';
+  return '<div class="missed"><h3>Review what you missed</h3>' + list.map((x) =>
+    `<div class="m"><b>${esc(x.q.q)}</b><br>Your answer: <span style="color:var(--bad)">${esc(x.your ?? '(none)')}</span><br>Correct: <span style="color:var(--good)"><b>${esc(x.q.c[x.q.a])}</b></span><br>${esc(x.q.why)}<div class="ref">📖 Manual: ${esc(x.q.ref)}</div></div>`
+  ).join('') + '</div>';
+}
+
+/* ---------- app shell ---------- */
+const App = {
+  show(id) { ['home', 'kiosk', 'coach'].forEach((s) => $(s).classList.toggle('hidden', s !== id)); window.scrollTo(0, 0); },
+  home() {
+    this.show('home');
+    const h = store.get('history', []);
+    const passes = h.filter((x) => x.pass).length;
+    const best = h.reduce((b, x) => Math.max(b, x.score), 0);
+    const m = store.get('mastery', {}); const learned = Object.values(m).filter((r) => r.last).length;
+    $('stats').innerHTML = `
+      <div class="stat"><b>${h.length}</b>practice tests taken</div>
+      <div class="stat"><b>${h.length ? best + '/32' : '—'}</b>best score</div>
+      <div class="stat"><b>${passes}</b>passed</div>
+      <div class="stat"><b>${learned}/${QUESTIONS.length}</b>questions mastered</div>`;
+    const ts = topicStats(); const seenTopics = Object.keys(ts).filter((t) => ts[t].seen);
+    const rows = {}; seenTopics.forEach((t) => (rows[t] = { n: ts[t].seen, ok: ts[t].right }));
+    const weak = seenTopics.filter((t) => ts[t].seen >= 3).sort((a, b) => ts[a].right / ts[a].seen - ts[b].right / ts[b].seen).slice(0, 2);
+    const misses = Object.keys(m).filter((id) => !m[id].last).length;
+    const fmt = (d) => new Date(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ' + new Date(d).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    $('progress').innerHTML = !seenTopics.length && !h.length ? '' : `
+      <div class="box"><h3>Where you're strong and weak</h3><p class="sub">Every answer you've given, in both modes. Green is passing level (81%+).</p>
+        ${breakdownHTML(rows)}
+        <div class="btnrow">${weak.map((t) => `<button class="sbtn" onclick="Coach.only('${t}');Coach.start()">Drill: ${TOPICS[t]}</button>`).join('')}
+        ${misses ? `<button class="sbtn" onclick="Coach.reviewMisses()">Coach my ${misses} misses</button>` : ''}</div></div>
+      <div class="box"><h3>Real Test history</h3><p class="sub">${h.length ? `Last ${Math.min(h.length, 8)} of ${h.length}. Aim for three passes in a row before test day.` : 'No Real Tests yet. Take one when Coach Mode feels easy.'}</p>
+        <div class="hist">${h.slice(-8).reverse().map((x) => `<div><span>${fmt(x.d)}</span><span>${x.score}/${x.n || 32} <span class="${x.pass ? 'p' : 'f'}">${x.pass ? 'PASS' : 'FAIL'}</span></span></div>`).join('')}</div></div>`;
+  },
+};
+
+/* ---------- REAL TEST (kiosk) ---------- */
+const Kiosk = {
+  opts: { tally: true, early: true, feedback: true },
+  build() {
+    // 32 questions: about 6 sign-identification questions and 26 rules-of-the-road, spread across topics.
+    const signs = shuffle(QUESTIONS.filter((q) => q.t === 'signs' && q.s)).slice(0, 6);
+    const rest = QUESTIONS.filter((q) => q.t !== 'signs');
+    const byTopic = {}; rest.forEach((q) => (byTopic[q.t] = byTopic[q.t] || []).push(q));
+    Object.keys(byTopic).forEach((t) => (byTopic[t] = shuffle(byTopic[t])));
+    const picked = []; const keys = shuffle(Object.keys(byTopic));
+    while (picked.length < 26 && keys.some((k) => byTopic[k].length)) {
+      for (const k of keys) { if (picked.length >= 26) break; if (byTopic[k].length) picked.push(byTopic[k].pop()); }
+    }
+    return shuffle(signs.concat(picked)).map(Kiosk.three).map(present);
+  },
+  // The DMV format uses three answer choices: keep the right one plus two random wrong ones.
+  three(q) {
+    if (q.c.length <= 3) return q;
+    const wrong = shuffle(q.c.map((_, i) => i).filter((i) => i !== q.a)).slice(0, 2);
+    const keep = [q.a, ...wrong].sort((x, y) => x - y);
+    return { ...q, c: keep.map((i) => q.c[i]), a: keep.indexOf(q.a) };
+  },
+  intro() {
+    App.show('kiosk'); $('k-qn').textContent = '';
+    const o = this.opts;
+    $('k-panel').innerHTML = `
+      <div class="k-center">
+        <h2>Instructions</h2>
+        <ul>
+          <li>This test has <b>32 questions</b>. You must answer <b>26 correctly</b> to pass.</li>
+          <li>Read each question, touch your answer, then touch <b>SUBMIT</b>.</li>
+          <li>Each question has three possible answers. Only one is correct.</li>
+          <li>You cannot go back to a question after you submit it.</li>
+          <li>The test stops as soon as you miss <b>7</b> (you can no longer reach 26) or reach <b>26</b> correct.</li>
+        </ul>
+        <div style="margin-top:18px;padding-top:12px;border-top:1px solid #e1e6ec">
+          <label class="opt"><input type="checkbox" id="o-fb" ${o.feedback ? 'checked' : ''}> Show right or wrong after each answer (like the DMV's own online sample test)</label>
+          <label class="opt"><input type="checkbox" id="o-tally" ${o.tally ? 'checked' : ''}> Show running count of correct / incorrect</label>
+          <label class="opt"><input type="checkbox" id="o-early" ${o.early ? 'checked' : ''}> Stop the test at 7 wrong or 26 right, like the real test</label>
+        </div>
+      </div>
+      <div class="k-foot"><button class="k-btn alt" onclick="App.home()">EXIT</button><button class="k-btn" onclick="Kiosk.start()">BEGIN TEST</button></div>`;
+  },
+  start() {
+    this.opts.tally = $('o-tally').checked; this.opts.feedback = $('o-fb').checked; this.opts.early = $('o-early').checked;
+    this.qs = this.build(); this.i = 0; this.ok = 0; this.bad = 0; this.sel = null; this.log = [];
+    this.render();
+  },
+  render() {
+    const q = this.qs[this.i]; this.sel = null;
+    $('k-qn').textContent = `Question ${this.i + 1} of ${this.qs.length}`;
+    $('k-panel').innerHTML = `
+      ${this.opts.tally ? `<div class="k-tally"><span>Correct <span class="box">${this.ok}</span></span><span>Incorrect <span class="box">${this.bad}</span></span><span>Needed to pass <span class="box">26</span></span></div>` : ''}
+      <div class="k-q">${q.s ? `<div class="img">${SIGN(q.s)}</div>` : ''}<div class="txt">${esc(q.q)}</div></div>
+      <div class="k-answers">${q.choices.map((c, i) => `<button class="k-ans" data-i="${i}" onclick="Kiosk.pick(${i})"><span class="rad"></span><span>${esc(c)}</span></button>`).join('')}</div>
+      <div id="k-msg"></div>
+      <div class="k-foot"><button class="k-btn alt" onclick="Kiosk.quit()">QUIT</button><button class="k-btn" id="k-submit" disabled onclick="Kiosk.submit()">SUBMIT</button></div>`;
+  },
+  pick(i) {
+    if (this.locked) return;
+    this.sel = i;
+    document.querySelectorAll('.k-ans').forEach((b) => b.classList.toggle('sel', +b.dataset.i === i));
+    $('k-submit').disabled = false;
+  },
+  submit() {
+    if (this.sel === null || this.locked) return;
+    const q = this.qs[this.i]; const ok = this.sel === q.correct;
+    ok ? this.ok++ : this.bad++;
+    this.log.push({ q, ok, your: q.choices[this.sel] }); record(q, ok);
+    if (this.opts.feedback && !this.locked) {
+      this.locked = true;
+      document.querySelectorAll('.k-ans').forEach((b) => { b.disabled = true; if (+b.dataset.i === q.correct) b.classList.add('correct'); });
+      $('k-msg').innerHTML = ok ? '<div class="k-msg ok">Your response was correct.</div>' : '<div class="k-msg">Your response was incorrect.<br>The correct response is highlighted above.</div>';
+      const btn = $('k-submit'); btn.textContent = 'CONTINUE'; btn.onclick = () => Kiosk.advance(); btn.focus();
+      if (this.opts.tally) this.updateTally();
+      return;
+    }
+    this.advance();
+  },
+  updateTally() { const b = document.querySelectorAll('.k-tally .box'); if (b.length) { b[0].textContent = this.ok; b[1].textContent = this.bad; } },
+  quit() { if (this.log.length && !window.confirmQuit) { window.confirmQuit = true; $('k-msg').innerHTML = '<div class="k-msg">Touch QUIT again to end the test and see your results.</div>'; setTimeout(() => (window.confirmQuit = false), 4000); return; } window.confirmQuit = false; this.log.length ? this.finish() : App.home(); },
+  advance() {
+    this.locked = false;
+    const q = this.qs[this.i];
+    this.i++;
+    const decided = this.ok >= 26 || this.bad > this.qs.length - 26;
+    if (this.i >= this.qs.length || (this.opts.early && decided)) return this.finish();
+    this.render();
+  },
+  finish() {
+    const pass = this.ok >= 26; const score = this.ok; this.locked = false;
+    const h = store.get('history', []);
+    const rows = {}; this.log.forEach((x) => { const r = (rows[x.q.t] = rows[x.q.t] || { n: 0, ok: 0 }); r.n++; if (x.ok) r.ok++; });
+    h.push({ d: Date.now(), score, pass, n: this.log.length, bad: this.bad, rows }); store.set('history', h.slice(-50));
+    $('k-qn').textContent = 'Test complete';
+    const stopped = this.log.length < this.qs.length ? (pass ? `The test ended at question ${this.log.length} because you reached 26 correct.` : `The test ended at question ${this.log.length} because you missed 7. On the real test, that is a fail.`) : '';
+    $('k-panel').innerHTML = `
+      <div class="k-result">
+        <div class="big ${pass ? 'pass' : 'fail'}">${pass ? 'PASSED' : 'NOT PASSED'}</div>
+        <div class="sc">You answered <b>${this.ok}</b> of ${this.log.length} correctly. ${pass ? '' : `You needed 26 of 32.`}</div>
+        ${stopped ? `<div class="k-note" style="margin-top:4px">${stopped}</div>` : ''}
+        <div class="k-note" style="margin-top:6px">${pass ? 'Great work. Keep it sharp with Coach Mode until test day.' : 'Every miss below is a point you can win back. Try Coach Mode on your weakest topic.'}</div>
+        ${breakdownHTML(rows)}
+      </div>
+      ${missedHTML(this.log.filter((x) => !x.ok).map((x) => ({ q: x.q, your: x.your })))}
+      <div class="k-foot"><button class="k-btn alt" onclick="App.home()">HOME</button><button class="k-btn alt" onclick="Coach.reviewMisses()">COACH MY MISSES</button><button class="k-btn" onclick="Kiosk.intro()">TAKE ANOTHER TEST</button></div>`;
+  },
+};
+
+/* ---------- COACH ---------- */
+const TIPS = {
+  signs: 'Shape tells you the type before you can read it: octagon = STOP, down triangle = YIELD, pentagon = school, round = railroad ahead, diamond = warning, pennant = no passing. Color: red stop/prohibit, yellow warning, orange work zone, green directions, blue services, brown recreation.',
+  signals: 'Four rules: RED stop, YELLOW prepare to stop, GREEN proceed with caution, ARROWS apply only to their direction. Flashing red = stop sign. Flashing yellow = caution. Yellow lines split opposite directions; white lines split same direction. Solid line on YOUR side = no passing.',
+  row: 'Right-of-way is given, never taken. Same time at a 4-way stop: car on the RIGHT goes. Turning left: yield to oncoming. Entering from a driveway: yield to everyone. Roundabout: yield to cars already in it. Blind pedestrian: absolute right-of-way.',
+  speed: 'Delaware limits: 20 school zone, 25 business and residential, 50 two-lane, 55 four-lane, divided and expressway, 65 Route 1 and I-495. Parking: hydrant 15 ft, crosswalk 20, stop sign or signal 30, railroad 50, curb within 12 inches. Following: 3 seconds, 4 when conditions are bad.',
+  laws: 'Signal 300 feet before turning. Hand-held phones banned; GDL drivers no phone at all. School bus red lights: both directions stop unless you are across a 4+ lane highway. Bikes: 3 feet when passing. Low beams 500 ft from oncoming, 200 ft when following. Headlights on with wipers.',
+  dui: 'BAC limits: .08 adults, .04 commercial, .02 under 21. Refuse the test = 12 months (1st). First DUI = 12 months license loss, $500-$1,500 fine. Points: 1-9 over = 2, 10-14 over = 4, red light/stop sign = 3, school bus or reckless = 6. 8 pts letter, 12 pts course, 14 pts 4-month suspension.',
+  safe: 'Skid: stay off the brake and steer where you want to go. Blowout: grip tight, ease off gas. ABS: press hard and hold. Stuck gas pedal: shift to neutral. Off the pavement: slow to 15 mph before returning. Fog: low beams. Bridges freeze first.',
+  license: 'Vision 20/40 (20/50 = daylight only). The exam has four parts: vision, signs and signals, rules of the road, road test. Road test 30 days after passing the knowledge test. Learner must ride with a licensed driver over 21.',
+};
+
+const Coach = {
+  topics: new Set(Object.keys(TOPICS)), size: 20, focusWeak: false,
+  setup() {
+    App.show('coach'); $('c-streak').classList.add('hidden');
+    const ts = topicStats();
+    const weak = Object.keys(ts).filter((t) => ts[t].seen >= 3).sort((a, b) => ts[a].right / ts[a].seen - ts[b].right / ts[b].seen)[0];
+    $('c-wrap').innerHTML = `
+      <div class="c-card c-setup">
+        <h2>Coach Mode 🎯</h2>
+        <p>Pick what to practice. Every answer comes with the why and the manual page. Anything you miss comes back before the session ends.</p>
+        ${Object.values(store.get('mastery', {})).some((r) => !r.last) ? `<button class="c-next" style="margin:0 0 14px;background:#fff3dc;color:#8a5200" onclick="Coach.reviewMisses()">Coach me on every question I've missed</button>` : ''}
+        ${weak ? `<div class="c-fb bad" style="margin:0 0 14px"><div class="h">Your weakest topic right now</div>${TOPICS[weak]}: ${ts[weak].right}/${ts[weak].seen} correct so far. <a href="#" onclick="Coach.only('${weak}');return false">Drill just this →</a></div>` : ''}
+        <div class="c-row"><label>Topics</label><div class="chips" id="c-topics">
+          ${Object.keys(TOPICS).map((t) => `<button class="chip ${this.topics.has(t) ? 'on' : ''}" onclick="Coach.toggle('${t}')">${TOPICS[t]} <small>${QUESTIONS.filter((q) => q.t === t).length}</small></button>`).join('')}
+        </div></div>
+        <div class="c-row"><label>How many questions?</label><div class="chips">
+          ${[10, 20, 40, 0].map((n) => `<button class="chip ${this.size === n ? 'on' : ''}" onclick="Coach.size=${n};Coach.setup()">${n || 'All'}</button>`).join('')}
+        </div></div>
+        <div class="c-row"><label>Order</label><div class="chips">
+          <button class="chip ${!this.focusWeak ? 'on' : ''}" onclick="Coach.focusWeak=false;Coach.setup()">Shuffled</button>
+          <button class="chip ${this.focusWeak ? 'on' : ''}" onclick="Coach.focusWeak=true;Coach.setup()">Ones I miss most first</button>
+        </div></div>
+        <button class="c-next" onclick="Coach.start()">Let's go</button>
+      </div>`;
+  },
+  reviewMisses() {
+    const m = store.get('mastery', {});
+    const ids = new Set(Object.keys(m).filter((id) => !m[id].last));
+    if (!ids.size) { this.setup(); return; }
+    App.show('coach');
+    this.queue = shuffle(QUESTIONS.filter((q) => ids.has(q.id))).map(present);
+    this.total = this.queue.length; this.done = 0; this.firstTry = 0; this.streak = 0; this.best = 0; this.missedOnce = new Set(); this.rows = {};
+    this.render();
+  },
+  toggle(t) { this.topics.has(t) ? this.topics.delete(t) : this.topics.add(t); if (!this.topics.size) this.topics.add(t); this.setup(); },
+  only(t) { this.topics = new Set([t]); this.focusWeak = true; this.setup(); },
+  start() {
+    let pool = QUESTIONS.filter((q) => this.topics.has(q.t));
+    const m = store.get('mastery', {});
+    if (this.focusWeak) {
+      const score = (q) => { const r = m[q.id]; if (!r) return 0.5; return r.right / r.seen - (r.last ? 0 : 0.5); };
+      pool = shuffle(pool).sort((a, b) => score(a) - score(b));
+    } else pool = shuffle(pool);
+    if (this.size) pool = pool.slice(0, this.size);
+    this.queue = pool.map(present); this.total = this.queue.length; this.done = 0; this.firstTry = 0; this.streak = 0; this.best = 0;
+    this.missedOnce = new Set(); this.rows = {};
+    this.render();
+  },
+  render() {
+    const q = this.queue[0];
+    if (!q) return this.finish();
+    $('c-wrap').innerHTML = `
+      <div class="c-prog"><i style="width:${(this.done / this.total) * 100}%"></i></div>
+      <div class="c-card">
+        <span class="c-tag">${TOPICS[q.t]}</span>${this.missedOnce.has(q.id) ? ' <span class="c-tag" style="color:#b26b00;background:#fff3dc">Second chance</span>' : ''}
+        <div class="c-q"><div class="txt">${esc(q.q)}</div>${q.s ? `<div class="img">${SIGN(q.s)}</div>` : ''}</div>
+        <div class="c-ans">${q.choices.map((c, i) => `<button class="c-a" data-i="${i}" onclick="Coach.answer(${i})"><span class="k">${i + 1}</span><span>${esc(c)}</span></button>`).join('')}</div>
+        <div id="c-fb"></div>
+      </div>`;
+  },
+  answer(i) {
+    const q = this.queue[0]; if (this.answered) return; this.answered = true;
+    const ok = i === q.correct; record(q, ok);
+    document.querySelectorAll('.c-a').forEach((b) => { const j = +b.dataset.i; b.disabled = true; if (j === q.correct) b.classList.add('right'); else if (j === i) b.classList.add('wrong'); });
+    const r = (this.rows[q.t] = this.rows[q.t] || { n: 0, ok: 0 });
+    if (!this.missedOnce.has(q.id)) { r.n++; if (ok) { r.ok++; this.firstTry++; } }
+    if (ok) { this.streak++; this.best = Math.max(this.best, this.streak); } else this.streak = 0;
+    const cheers = ['Nice!', 'You got it!', 'Exactly right.', 'Locked in.', 'That\'s the one.'];
+    const s = $('c-streak'); s.textContent = `🔥 ${this.streak} in a row`; s.classList.toggle('hidden', this.streak < 3);
+    $('c-fb').innerHTML = `
+      <div class="c-fb ${ok ? 'good' : 'bad'}">
+        <div class="h">${ok ? cheers[Math.floor(Math.random() * cheers.length)] : 'Not quite. The answer is: ' + esc(q.choices[q.correct])}</div>
+        ${esc(q.why)}
+        ${!ok ? '<div style="margin-top:6px"><b>You\'ll see this one again before the session ends.</b></div>' : ''}
+        <div class="ref">📖 Delaware Driver Manual: ${esc(q.ref)}</div>
+      </div>
+      ${!ok ? `<div class="c-fb" style="background:#f3f0ff;border:1px solid #ddd5ff;margin-top:10px"><div class="h">🧠 Coach's cheat sheet: ${esc(TOPICS[q.t])}</div>${esc(TIPS[q.t])}</div>` : ''}
+      <button class="c-next" id="c-nextbtn" onclick="Coach.next(${ok})">Next →</button>`;
+    $('c-nextbtn').focus();
+  },
+  next(ok) {
+    this.answered = false;
+    const q = this.queue.shift();
+    if (ok) this.done++;
+    else { this.missedOnce.add(q.id); const pos = Math.min(this.queue.length, 3 + Math.floor(Math.random() * 3)); this.queue.splice(pos, 0, present(QUESTIONS.find((x) => x.id === q.id))); }
+    this.render();
+  },
+  finish() {
+    $('c-streak').classList.add('hidden');
+    const pct = Math.round((this.firstTry / this.total) * 100);
+    const msg = pct >= 81 ? 'That\'s passing territory. Try a Real Test next.' : pct >= 65 ? 'Getting close. Run it again and the misses will stick.' : 'Good start. Every round makes the next one easier.';
+    $('c-wrap').innerHTML = `
+      <div class="c-card c-done">
+        <div class="emoji">${pct >= 81 ? '🏆' : pct >= 65 ? '💪' : '🌱'}</div>
+        <h2>Session complete</h2>
+        <p style="font-size:18px"><b>${this.firstTry}/${this.total}</b> right on the first try (${pct}%). Best streak: <b>${this.best}</b>.</p>
+        <p style="color:var(--muted)">${msg} (The real test needs 26 of 32, which is 81%.)</p>
+        ${breakdownHTML(this.rows)}
+        <button class="c-next" onclick="Coach.start()">Practice again</button>
+        <button class="c-next" style="background:#fff;color:var(--accent);border:2px solid var(--accent);margin-top:10px" onclick="Kiosk.intro()">Try a Real Test</button>
+      </div>`;
+  },
+};
+
+/* keyboard shortcuts: 1-4 / A-D pick; Enter submits or continues */
+document.addEventListener('keydown', (e) => {
+  const k = e.key.toUpperCase(); const n = '1234'.indexOf(k) >= 0 ? +k - 1 : LET.indexOf(k);
+  if (!$('kiosk').classList.contains('hidden') && document.querySelector('.k-ans')) {
+    if (n >= 0 && Kiosk.qs[Kiosk.i] && n < Kiosk.qs[Kiosk.i].choices.length) Kiosk.pick(n);
+    if (e.key === 'Enter') { if (Kiosk.locked) Kiosk.advance(); else if (Kiosk.sel !== null) Kiosk.submit(); }
+  } else if (!$('coach').classList.contains('hidden') && document.querySelector('.c-a')) {
+    if (!Coach.answered && n >= 0 && n < Coach.queue[0].choices.length) Coach.answer(n);
+  }
+});
+
+App.home();
+</script>
+</body>
+</html>
