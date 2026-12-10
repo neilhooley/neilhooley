@@ -301,7 +301,7 @@ const Sync = {
       const x = m[id];
       if (!x || r.seen > x.seen || (r.seen === x.seen && (r.t || 0) > (x.t || 0))) m[id] = r;
     }
-    const byD = {}; [...(a.history || []), ...(b.history || [])].forEach((h) => (byD[h.d] = h));
+    const byD = {}; [...(a.history || []), ...(b.history || [])].forEach((h) => (byD[h.d] = byD[h.d] && byD[h.d].qs && !h.qs ? byD[h.d] : h));
     const history = Object.values(byD).sort((x, y) => x.d - y.d).slice(-40);
     // Each device only adds to its own numbers, so keeping the larger value per device and day is safe.
     const activity = JSON.parse(JSON.stringify(a.activity || {}));
@@ -448,12 +448,12 @@ const Detail = {
           <button class="chip ${filter === 'all' ? 'on' : ''}" onclick="Detail.open(${d},'all')">All ${t.qs.length}</button>
           <button class="chip ${filter === 'missed' ? 'on' : ''}" onclick="Detail.open(${d},'missed')">Missed ${misses}</button>
           <button class="chip ${filter === 'right' ? 'on' : ''}" onclick="Detail.open(${d},'right')">Right ${t.qs.length - misses}</button>
-          ${misses ? `<button class="chip" style="border-color:var(--accent2);color:#4a32c9" onclick="Detail.coach(${d})">🎯 Coach me on these ${misses} misses</button>` : ''}
-        </div>` + (list.length ? list.map((x) => `
+          ${misses ? `<button class="chip" style="border-color:var(--accent2);color:#4a32c9" onclick="Detail.coach(${d})">🎯 Coach me on ${misses === 1 ? "this miss" : `these ${misses} misses`}</button>` : ''}
+        </div>` + (t.rebuilt ? '<p class="sub" style="margin:8px 0">Rebuilt from his saved progress. Which questions he got right or wrong is exact; the wrong answer he picked was not recorded for this early test.</p>' : '') + (list.length ? list.map((x) => `
         <div class="item ${x.o ? 'good' : 'bad'}"><div class="mark">${x.o ? '✓' : '✗'}</div><div>
           ${x.q.s ? `<div class="mini">${SIGN(x.q.s)}</div>` : ''}
           <div class="qq">${x.n}. ${esc(x.q.q)}</div>
-          <div class="row">${x.o ? `Answered: <b style="color:var(--good)">${esc(x.k)}</b>` : `His answer: <span style="color:var(--bad)">${esc(x.y)}</span><br>Correct: <b style="color:var(--good)">${esc(x.k)}</b>`}</div>
+          <div class="row">${x.o ? `Answered: <b style="color:var(--good)">${esc(x.k)}</b>` : `His answer: ${x.y == null ? '<i style="color:var(--muted)">not recorded for this test</i>' : `<span style="color:var(--bad)">${esc(x.y)}</span>`}<br>Correct: <b style="color:var(--good)">${esc(x.k)}</b>`}</div>
           <div class="why">${esc(x.q.why)}</div>
           <div class="ref">📖 ${esc(TOPICS[x.q.t])} · Manual: ${esc(x.q.ref)}</div>
         </div></div>`).join('') : '<p class="sub">Nothing here.</p>');
