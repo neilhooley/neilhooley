@@ -67,7 +67,33 @@
   details.day { border: 1px solid #e6e9f0; border-radius: 10px; margin: 8px 0; background: #fff; }
   details.day summary { cursor: pointer; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 10px 12px; font-size: 14px; list-style: none; }
   details.day summary::-webkit-details-marker { display: none; } details.day summary .p { color: var(--good); font-weight: 700; }
-  details.day .hist { padding: 0 8px 8px; }
+  details.day .hist { padding: 0 8px 8px; } details.day.old { background: #f8f9fb; } details.day.old summary { color: var(--muted); } details.day.old details.day { margin: 6px 8px; }
+  .tag.fire { background: #ffedd5; color: #c2410c; }
+  .streak { display: flex; align-items: center; gap: 6px; margin: 4px 0 10px; flex-wrap: wrap; } .streak i { width: 14px; height: 3px; background: #dfe3ea; border-radius: 2px; }
+  .streak .dot { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; background: #eef1f6; color: #9aa3b2; border: 2px solid #dfe3ea; }
+  .streak .dot.on { background: var(--good); color: #fff; border-color: var(--good); } .streak b { margin-left: 8px; font-size: 15px; }
+  .party { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 50% 40%, #2a1f6b 0%, #0b1030 70%); animation: pfade .4s ease; }
+  .party canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .party .card { position: relative; z-index: 2; text-align: center; color: #fff; padding: 26px 20px; margin: 0 12px; max-width: 420px; background: rgba(12,14,44,.72); border: 1px solid rgba(255,255,255,.18); border-radius: 26px; box-shadow: 0 20px 60px rgba(0,0,0,.45); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: ppop .7s cubic-bezier(.2,1.6,.4,1) both .15s; }
+  .party .trophy { font-size: 84px; line-height: 1; animation: pbob 1.6s ease-in-out infinite; filter: drop-shadow(0 6px 18px rgba(255,200,60,.6)); }
+  .party h1 { font-size: 46px; margin: 10px 0 4px; letter-spacing: 1px; background: linear-gradient(90deg,#ffd54a,#ff7ab6,#7cd4ff,#9dff8a,#ffd54a); background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: pshine 3s linear infinite; }
+  .party .way { font-size: 24px; font-weight: 800; margin: 2px 0 10px; }
+  .party .sc { font-size: 18px; opacity: .95; } .party .sc b { color: #ffd54a; font-size: 22px; }
+  .party .msg { font-size: 17px; margin: 14px 0 6px; line-height: 1.45; min-height: 50px; transition: opacity .4s; }
+  .party .gl { margin: 10px auto 0; font-size: 15px; background: rgba(255,255,255,.12); border-radius: 999px; padding: 7px 14px; display: inline-block; }
+  .party .verse { font-style: italic; font-size: 14px; opacity: .85; margin-top: 14px; }
+  .party button { margin-top: 18px; font-size: 18px; font-weight: 800; padding: 13px 26px; border-radius: 999px; border: 0; color: #1b1440; background: linear-gradient(90deg,#ffd54a,#ffb547); box-shadow: 0 8px 24px rgba(255,190,60,.45); cursor: pointer; }
+  .party.mega { background: radial-gradient(circle at 50% 40%, #6b4a00 0%, #2a0f4a 55%, #080a24 100%); animation: pfade .4s ease, pflash 1.2s ease 2; }
+  .party.mega h1 { font-size: 50px; } .party.mega .card { border-color: rgba(255,213,74,.7); box-shadow: 0 0 50px rgba(255,200,60,.45), 0 20px 60px rgba(0,0,0,.5); } .party.mega .trophy { font-size: 72px; animation: pbob 1.2s ease-in-out infinite, pspin 3s ease-in-out infinite; }
+  .party.mega .card { animation: ppop .7s cubic-bezier(.2,1.6,.4,1) both .15s, pshake .5s ease .9s 3; }
+  .party.mega .way { color: #ffd54a; text-shadow: 0 0 18px rgba(255,213,74,.8); }
+  @keyframes pflash { 0%, 100% { filter: none; } 15% { filter: brightness(2.2); } }
+  @keyframes pspin { 50% { transform: scale(1.15) translateY(-8px); } }
+  @keyframes pshake { 25% { transform: translateX(-8px) rotate(-1deg); } 75% { transform: translateX(8px) rotate(1deg); } }
+  @keyframes ppop { from { transform: scale(.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  @keyframes pbob { 50% { transform: translateY(-10px) rotate(-6deg); } }
+  @keyframes pshine { to { background-position: 300% 0; } }
+  @keyframes pfade { from { opacity: 0; } }
   .k-timer { font-variant-numeric: tabular-nums; font-weight: 700; margin-left: 12px; } .k-timer.low { color: #c0392b; }
   .btnrow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
   .sbtn { border: 2px solid var(--accent2); background: #f4f1ff; color: #4a32c9; border-radius: 10px; padding: 9px 12px; font-weight: 700; font-size: 14px; }
@@ -285,7 +311,7 @@ const Track = {
     Object.values(a).forEach((d) => { coach += d.coach || 0; Object.entries(d.days || {}).forEach(([k, v]) => (days[k] = (days[k] || 0) + v)); });
     const secs = Object.values(days).reduce((x, y) => x + y, 0);
     const answered = Object.values(store.get('mastery', {})).reduce((x, r) => x + r.seen, 0);
-    return { days, secs, coach, answered, tests: store.get('history', []).filter(finished).length, daysPracticed: Object.values(days).filter((v) => v >= 60).length };
+    return { days, secs, coach, answered, tests: fullTests(store.get('history', [])).length, daysPracticed: Object.values(days).filter((v) => v >= 60).length };
   },
 };
 ['click', 'keydown', 'touchstart', 'scroll'].forEach((ev) => document.addEventListener(ev, () => (Track.lastInput = Date.now()), { passive: true }));
@@ -369,6 +395,7 @@ function missedHTML(list) {
 // Older tests (before Dec 17) stopped at 26 right, so those count as finished too.
 const finished = (x) => (x.v === 2 ? !x.u : x.score >= 26 || x.bad >= 7 || (x.n || 0) >= 32);
 const fullTests = (h) => h.filter((x) => x.v === 2 && !x.u);
+const fullStreak = (h) => { const f = fullTests(h); let k = 0; for (let i = f.length - 1; i >= 0 && f[i].pass; i--) k++; return k; };
 const rushed = (x) => x.secs && x.n && x.secs / x.n < 10;
 const mmss = (t) => { t = Math.max(0, Math.round(t)); const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), x = t % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`; };
 const dur = (t) => (t < 60 ? `${Math.round(t)} sec` : `${Math.round(t / 60)} min`);
@@ -378,31 +405,36 @@ const qrow = (x) => { if (!Array.isArray(x)) return x; const q = QUESTIONS.find(
 /* ---------- app shell ---------- */
 const App = {
   show(id) { if (id !== 'kiosk') clearInterval(Kiosk.clock); ['home', 'kiosk', 'coach'].forEach((s) => $(s).classList.toggle('hidden', s !== id)); window.scrollTo(0, 0); },
-  days(all) {
-    const byDay = {}; all.forEach((x) => (byDay[dayKey(new Date(x.d))] = byDay[dayKey(new Date(x.d))] || []).push(x));
-    const keys = Object.keys(byDay).sort().reverse();
-    return keys.map((k, n) => {
-      const list = byDay[k].slice().reverse(); const fin = list.filter(finished); const pass = fin.filter((x) => x.pass).length;
-      const best = fin.reduce((b, x) => Math.max(b, x.score), 0); const full = fin.filter((x) => x.v === 2).length;
-      const label = new Date(list[0].d).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
-      return `<details class="day" ${n === 0 ? 'open' : ''}><summary><span><b>${label}</b></span><span>${fin.length} finished · <span class="p">${pass} passed</span>${fin.length ? ` · best ${best}` : ''}${full ? ` · ${full} full` : ''}</span></summary>
-        <div class="hist">${list.map((x) => {
-          const fn = finished(x); const t = new Date(x.d).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-          const tag = !fn ? '<span class="tag gray">UNFINISHED</span>' : `<span class="${x.pass ? 'p' : 'f'}">${x.pass ? 'PASS' : 'FAIL'}</span>`;
-          const meta = [x.v === 2 ? 'full test' : (fn ? 'short format' : ''), x.secs ? dur(x.secs) : '', rushed(x) ? '<span class="tag warn">RUSHED</span>' : '', x.to ? 'time ran out' : ''].filter(Boolean).join(' · ');
-          return `<button class="${fn ? '' : 'unf'}" onclick="Detail.open(${x.d})"><span>${t}${meta ? `<small> ${meta}</small>` : ''}</span><span>${x.score}/${x.n || 32} ${tag} <span class="chev">›</span></span></button>`;
+  streak(h) {
+    const k = Math.min(fullStreak(h), 3);
+    return `<div class="streak">${[0, 1, 2].map((i) => `<span class="dot ${i < k ? 'on' : ''}">${i < k ? '✓' : i + 1}</span>`).join('<i></i>')}
+      <b>${k >= 3 ? '3 in a row! Ready for Monday 👑' : k ? `${k} in a row. ${3 - k} more to go!` : 'Pass 3 full tests in a row'}</b></div>`;
+  },
+  days(list, old) {
+    // Running "in a row" count for each full test, oldest first.
+    const run = {}; let k = 0; list.filter(finished).sort((a, b) => a.d - b.d).forEach((x) => { k = x.pass ? k + 1 : 0; run[x.d] = k; });
+    const byDay = {}; list.forEach((x) => (byDay[dayKey(new Date(x.d))] = byDay[dayKey(new Date(x.d))] || []).push(x));
+    return Object.keys(byDay).sort().reverse().map((key, n) => {
+      const items = byDay[key].slice().sort((a, b) => b.d - a.d); const fin = items.filter(finished); const pass = fin.filter((x) => x.pass).length;
+      const label = new Date(items[0].d).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+      return `<details class="day" ${n === 0 && !old ? 'open' : ''}><summary><span><b>${label}</b></span><span>${old ? `${items.length} runs` : `${fin.length} test${fin.length === 1 ? '' : 's'} · <span class="p">${pass} passed</span>`}</span></summary>
+        <div class="hist">${items.map((x) => {
+          const fn = finished(x) && x.v === 2; const t = new Date(x.d).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+          const tag = old ? `<span class="tag gray">${x.v === 2 ? 'QUIT' : 'SHORT RUN'}</span>` : `<span class="${x.pass ? 'p' : 'f'}">${x.pass ? 'PASS' : 'FAIL'}</span>`;
+          const meta = [x.secs ? dur(x.secs) : '', rushed(x) ? '<span class="tag warn">RUSHED</span>' : '', x.to ? 'time ran out' : '', fn && x.pass ? `<span class="tag fire">🔥 ${Math.min(run[x.d], 3)} in a row</span>` : ''].filter(Boolean).join(' ');
+          return `<button class="${old ? 'unf' : ''}" onclick="Detail.open(${x.d})"><span>${t}${meta ? `<small> ${meta}</small>` : ''}</span><span>${x.score}/${x.n || 32} ${tag} <span class="chev">›</span></span></button>`;
         }).join('')}</div></details>`;
     }).join('');
   },
   home() {
     this.show('home');
-    const all = store.get('history', []); const h = all.filter(finished);
+    const all = store.get('history', []); const h = fullTests(all); const old = all.filter((x) => x.v !== 2);
     const passes = h.filter((x) => x.pass).length;
     const best = h.reduce((b, x) => Math.max(b, x.score), 0);
     const m = store.get('mastery', {}); const learned = Object.values(m).filter((r) => r.last).length;
     $('stats').innerHTML = `
-      <div class="stat"><b>${h.length}</b>Real Tests finished</div>
-      <div class="stat"><b>${h.length ? best : '—'}</b>best score (correct answers)</div>
+      <div class="stat"><b>${h.length}</b>full Real Tests</div>
+      <div class="stat"><b>${h.length ? best + '/32' : '—'}</b>best full test</div>
       <div class="stat"><b>${passes}</b>passed</div>
       <div class="stat"><b>${learned}/${QUESTIONS.length}</b>questions mastered</div>`;
     Home.countdown(); Home.tracker();
@@ -411,13 +443,16 @@ const App = {
     const weak = seenTopics.filter((t) => ts[t].seen >= 3).sort((a, b) => ts[a].right / ts[a].seen - ts[b].right / ts[b].seen).slice(0, 2);
     const misses = Object.keys(m).filter((id) => !m[id].last).length;
     const fmt = (d) => new Date(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ' + new Date(d).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-    $('progress').innerHTML = !seenTopics.length && !h.length ? '' : `
+    $('progress').innerHTML = !seenTopics.length && !all.length ? '' : `
       <div class="box"><h3>Where you're strong and weak</h3><p class="sub">Every answer you've given, in both modes. Green is passing level (81%+).</p>
         ${breakdownHTML(rows)}
         <div class="btnrow">${weak.map((t) => `<button class="sbtn" onclick="Coach.only('${t}');Coach.start()">Drill: ${TOPICS[t]}</button>`).join('')}
         ${misses ? `<button class="sbtn" onclick="Coach.reviewMisses()">Coach my ${misses} misses</button>` : ''}</div></div>
-      <div class="box"><h3>Real Test history</h3><p class="sub">${all.length ? `${h.length} finished${all.length > h.length ? `, ${all.length - h.length} unfinished (not counted)` : ''}. Tap a day, then tap a test to see every question.` : 'No Real Tests yet. Take one when Coach Mode feels easy.'}</p>
-        ${App.days(all)}</div></div>`;
+      <div class="box"><h3>Real Test history</h3>
+        ${App.streak(h)}
+        <p class="sub">${h.length ? `Full tests only: all 32 questions, timed. ${h.length} finished, ${h.filter((x) => x.pass).length} passed. Tap a test to see every question.` : 'No full Real Tests yet. His first one starts the 3-in-a-row count.'}</p>
+        ${App.days(h)}
+        ${old.length || all.some((x) => x.v === 2 && x.u) ? `<details class="day old"><summary><span>Older practice runs (not counted)</span><span>${old.length + all.filter((x) => x.v === 2 && x.u).length}</span></summary><p class="sub" style="padding:0 12px">Before Dec 17 the test stopped at 26 right, so these were short runs, not full tests. Quit tests are here too. Kept for review only.</p>${App.days(all.filter((x) => x.v !== 2 || x.u), true)}</details>` : ''}</div>`;
   },
 };
 
@@ -426,7 +461,7 @@ const Home = {
     const today = new Date(); today.setHours(0, 0, 0, 0);
     const days = Math.round((TEST_DAY - today) / 86400000);
     const h = store.get('history', []);
-    const full = fullTests(h); const fullPass = full.filter((x) => x.pass).length; const goal = Math.min(full.length, 3);
+    const full = fullTests(h); const fullPass = full.filter((x) => x.pass).length; const goal = Math.min(fullStreak(h), 3);
     const verse = '<div class="verse">"I can do all things through Christ which strengtheneth me." Philippians 4:13</div>';
     let big, head, sub;
     const when = TEST_DAY.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
@@ -436,7 +471,7 @@ const Home = {
     $('countdown').innerHTML = `
       <div class="num">${big}${typeof big === 'number' ? '<small>days</small>' : ''}</div>
       <div class="txt"><b>${head}</b><span>${sub}</span></div>
-      <div class="goal">Goal: finish 3 full Real Tests (all 32 questions, timed) before test day. <b>${goal} of 3</b>${full.length ? ` · ${fullPass} passed` : ''}${goal >= 3 ? ' ✅' : ''}<div class="gbar"><i style="width:${goal / 3 * 100}%"></i></div></div>
+      <div class="goal">Goal: pass 3 full Real Tests in a row before test day. <b>${goal} of 3</b> in a row${full.length ? ` · ${full.length} finished, ${fullPass} passed` : ''}${goal >= 3 ? ' ✅ Ready for Monday!' : ''}<div class="gbar"><i style="width:${goal / 3 * 100}%"></i></div></div>
       ${verse}`;
   },
   tracker() {
@@ -628,7 +663,57 @@ const Kiosk = {
       </div>
       ${missedHTML(this.log.filter((x) => !x.ok).map((x) => ({ q: x.q, your: x.your })))}
       <div class="k-foot"><button class="k-btn alt" onclick="App.home()">HOME</button><button class="k-btn alt" onclick="Coach.reviewMisses()">COACH MY MISSES</button><button class="k-btn" onclick="Kiosk.intro()">TAKE ANOTHER TEST</button></div>`;
+    if (pass && PARTY_ON) Party.go(score, this.log.length, fullStreak(store.get('history', [])));
   },
+};
+
+/* ---------- PASS CELEBRATION ---------- */
+const PARTY_ON = true;
+const Party = {
+  lines: ['You did it! All that practice is paying off. 🙌', 'That is a PASSING score on the real format. Be proud of that!', 'Every question you read slowly got you here. Keep doing exactly that.', 'You are ready for this. Monday is going to be your day!'],
+  mega: ['THREE IN A ROW! That is the goal, and you crushed it! 👑', 'You have proven you can pass this test. Walk in Monday with confidence!', 'Read every word, trust your practice, and go get that license! 🚗💨', 'So proud of you, Mark. This is what hard work looks like!'],
+  go(score, n, streak) {
+    this.stop(); const mega = streak >= 3; const lines = (this.cur = mega ? this.mega : this.lines);
+    const el = document.createElement('div'); el.className = 'party' + (mega ? ' mega' : ''); el.id = 'party';
+    el.innerHTML = `<canvas></canvas><div class="card">
+      <div class="trophy">${mega ? '👑🏆👑' : '🏆'}</div>
+      <h1>${mega ? '3 IN A ROW!' : 'YOU PASSED!'}</h1>
+      <div class="way">${mega ? 'MARK IS READY FOR MONDAY! 🎉🎉🎉' : 'Way to go, Mark! 🎉'}</div>
+      <div class="sc"><b>${score}</b> of ${n} correct · needed 26</div>
+      <div class="msg" id="p-msg">${lines[0]}</div>
+      <div class="gl">🎯 Passed in a row: <b>${Math.min(streak, 3)} of 3</b>${mega ? ' ✅ GOAL REACHED!' : streak === 2 ? ' · one more!' : ''}</div>
+      <div class="verse">"I can do all things through Christ which strengtheneth me." Philippians 4:13</div>
+      <button onclick="Party.stop()">Keep it rolling! 🚗</button></div>`;
+    document.body.appendChild(el);
+    let li = 0; this.msgT = setInterval(() => { const m = $('p-msg'); if (!m) return; m.style.opacity = 0; setTimeout(() => { li = (li + 1) % Party.cur.length; m.textContent = Party.cur[li]; m.style.opacity = 1; }, 400); }, 3200);
+    const cv = el.querySelector('canvas'), cx = cv.getContext('2d'); const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const size = () => { cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0); }; size(); this.onR = size; addEventListener('resize', size);
+    const W = () => innerWidth, H = () => innerHeight; const cols = ['#ffd54a', '#ff7ab6', '#7cd4ff', '#9dff8a', '#ff8a4a', '#c79bff', '#ffffff'];
+    const conf = [], sparks = [], rockets = []; const t0 = performance.now(); const M = mega ? 2 : 1, END = mega ? 20000 : 9000;
+    if (mega) cols.push('#ffd700', '#ffd700', '#ffec80');
+    const addConf = (k) => { for (let i = 0; i < k; i++) conf.push({ x: Math.random() * W(), y: -20 - Math.random() * H() * .5, w: 6 + Math.random() * 7, h: 8 + Math.random() * 10, vy: 1.6 + Math.random() * 2.6, vx: -1 + Math.random() * 2, r: Math.random() * 6, vr: -.15 + Math.random() * .3, c: cols[(Math.random() * cols.length) | 0], s: Math.random() * 6 }); };
+    const cannon = (fromLeft) => { for (let i = 0; i < 70; i++) { const a = (fromLeft ? -Math.PI / 3 : -2 * Math.PI / 3) + (Math.random() - .5) * .7, v = 9 + Math.random() * 9; conf.push({ x: fromLeft ? 0 : W(), y: H() * .85, w: 6 + Math.random() * 7, h: 8 + Math.random() * 10, vy: Math.sin(a) * v, vx: Math.cos(a) * v, r: Math.random() * 6, vr: -.3 + Math.random() * .6, c: cols[(Math.random() * cols.length) | 0], s: 0, g: 1 }); } };
+    const burst = (x, y) => { const c = cols[(Math.random() * 6) | 0], c2 = cols[(Math.random() * 6) | 0]; const k = mega && Math.random() < .4 ? 140 : 70; for (let i = 0; i < k; i++) { const a = (i / k) * Math.PI * 2, v = 2 + Math.random() * 4.5; sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, c: i % 2 ? c : c2 }); } };
+    const launch = () => rockets.push({ x: W() * (.15 + Math.random() * .7), y: H(), vy: -(9 + Math.random() * 4), ty: H() * (.12 + Math.random() * .3) });
+    addConf(160 * M); cannon(true); cannon(false); Party.lastC = 0;
+    let last = 0, nextRocket = 0;
+    const frame = (now) => {
+      const t = now - t0; cx.clearRect(0, 0, W(), H());
+      if (t < END && now > nextRocket) { launch(); if (Math.random() < .5 * M) launch(); if (mega) launch(); nextRocket = now + (350 + Math.random() * 500) / M; }
+      if (t < END - 2000 && now - last > 900 / M) { addConf(25 * M); last = now; }
+      if (mega && t < END && Math.floor(t / 2000) !== Party.lastC) { Party.lastC = Math.floor(t / 2000); cannon(true); cannon(false); }
+      if ((t > 2500 && t < 2560) || (t > 5500 && t < 5560)) { cannon(true); cannon(false); }
+      for (let i = rockets.length - 1; i >= 0; i--) { const r = rockets[i]; r.y += r.vy; r.vy *= .985; cx.fillStyle = '#fff6c0'; cx.beginPath(); cx.arc(r.x, r.y, 2.5, 0, 7); cx.fill(); if (r.y <= r.ty || r.vy > -2) { burst(r.x, r.y); rockets.splice(i, 1); } }
+      cx.globalCompositeOperation = 'lighter';
+      for (let i = sparks.length - 1; i >= 0; i--) { const p = sparks[i]; p.x += p.vx; p.y += p.vy; p.vy += .05; p.vx *= .985; p.vy *= .985; p.life -= .012; if (p.life <= 0) { sparks.splice(i, 1); continue; } cx.globalAlpha = p.life; cx.fillStyle = p.c; cx.beginPath(); cx.arc(p.x, p.y, 2.2, 0, 7); cx.fill(); }
+      cx.globalCompositeOperation = 'source-over'; cx.globalAlpha = 1;
+      for (let i = conf.length - 1; i >= 0; i--) { const p = conf[i]; if (p.g) { p.vy += .25; p.vx *= .98; if (p.vy > 3) p.g = 0; } p.x += p.vx + Math.sin((p.y + p.s * 40) / 40) * .6; p.y += p.vy; p.r += p.vr; if (p.y > H() + 30) { conf.splice(i, 1); continue; } cx.save(); cx.translate(p.x, p.y); cx.rotate(p.r); cx.scale(1, Math.cos(p.r * 1.7)); cx.fillStyle = p.c; cx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); cx.restore(); }
+      if (t < END + 5000 || conf.length || sparks.length) Party.raf = requestAnimationFrame(frame);
+    };
+    this.raf = requestAnimationFrame(frame);
+    if (navigator.vibrate) try { navigator.vibrate(mega ? [100, 50, 100, 50, 100, 50, 400, 100, 400] : [80, 60, 80, 60, 200]); } catch (e) {}
+  },
+  stop() { cancelAnimationFrame(this.raf); clearInterval(this.msgT); if (this.onR) removeEventListener('resize', this.onR); const el = $('party'); if (el) el.remove(); },
 };
 
 /* ---------- COACH ---------- */
