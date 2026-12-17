@@ -62,6 +62,13 @@
   .dt .ref { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
   .dt .mini { width: 64px; height: 64px; float: right; margin-left: 10px; }
   .hist .p { color: var(--good); font-weight: 700; } .hist .f { color: var(--bad); font-weight: 700; }
+  .hist small { color: var(--muted); font-size: 12px; } .hist .unf { opacity: .6; }
+  .tag { font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 6px; } .tag.gray { background: #e5e7eb; color: #4b5563; } .tag.warn { background: #fef3c7; color: #b45309; }
+  details.day { border: 1px solid #e6e9f0; border-radius: 10px; margin: 8px 0; background: #fff; }
+  details.day summary { cursor: pointer; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 10px 12px; font-size: 14px; list-style: none; }
+  details.day summary::-webkit-details-marker { display: none; } details.day summary .p { color: var(--good); font-weight: 700; }
+  details.day .hist { padding: 0 8px 8px; }
+  .k-timer { font-variant-numeric: tabular-nums; font-weight: 700; margin-left: 12px; } .k-timer.low { color: #c0392b; }
   .btnrow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
   .sbtn { border: 2px solid var(--accent2); background: #f4f1ff; color: #4a32c9; border-radius: 10px; padding: 9px 12px; font-weight: 700; font-size: 14px; }
   .cd { width: 100%; max-width: 820px; margin-bottom: 22px; border-radius: 22px; padding: 20px 24px; color: #fff; background: linear-gradient(120deg, #12325e 0%, #2f6fdf 60%, #7c5cff 100%); box-shadow: 0 12px 36px rgba(30,60,140,.25); display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
@@ -225,7 +232,7 @@
 <section id="kiosk" class="hidden">
   <div class="k-head">
     <div><div class="t1">CLASS D KNOWLEDGE TEST</div><div class="t2">Practice simulation · not affiliated with the Delaware DMV</div></div>
-    <div class="qn" id="k-qn"></div>
+    <div class="qn"><span id="k-qn"></span><span class="k-timer" id="k-timer"></span></div>
   </div>
   <div class="k-body"><div class="k-panel" id="k-panel"></div></div>
 </section>
@@ -278,7 +285,7 @@ const Track = {
     Object.values(a).forEach((d) => { coach += d.coach || 0; Object.entries(d.days || {}).forEach(([k, v]) => (days[k] = (days[k] || 0) + v)); });
     const secs = Object.values(days).reduce((x, y) => x + y, 0);
     const answered = Object.values(store.get('mastery', {})).reduce((x, r) => x + r.seen, 0);
-    return { days, secs, coach, answered, tests: store.get('history', []).length, daysPracticed: Object.values(days).filter((v) => v >= 60).length };
+    return { days, secs, coach, answered, tests: store.get('history', []).filter(finished).length, daysPracticed: Object.values(days).filter((v) => v >= 60).length };
   },
 };
 ['click', 'keydown', 'touchstart', 'scroll'].forEach((ev) => document.addEventListener(ev, () => (Track.lastInput = Date.now()), { passive: true }));
@@ -302,7 +309,7 @@ const Sync = {
       if (!x || r.seen > x.seen || (r.seen === x.seen && (r.t || 0) > (x.t || 0))) m[id] = r;
     }
     const byD = {}; [...(a.history || []), ...(b.history || [])].forEach((h) => (byD[h.d] = byD[h.d] && byD[h.d].qs && !h.qs ? byD[h.d] : h));
-    const history = Object.values(byD).sort((x, y) => x.d - y.d).slice(-40);
+    const history = Object.values(byD).sort((x, y) => x.d - y.d).slice(-150);
     // Each device only adds to its own numbers, so keeping the larger value per device and day is safe.
     const activity = JSON.parse(JSON.stringify(a.activity || {}));
     for (const [dev, d] of Object.entries(b.activity || {})) {
@@ -357,18 +364,45 @@ function missedHTML(list) {
   ).join('') + '</div>';
 }
 
+/* ---------- test record helpers ---------- */
+// A test counts only if it reached a real result: all 32 answered, 7 wrong, or time ran out.
+// Older tests (before Dec 17) stopped at 26 right, so those count as finished too.
+const finished = (x) => (x.v === 2 ? !x.u : x.score >= 26 || x.bad >= 7 || (x.n || 0) >= 32);
+const fullTests = (h) => h.filter((x) => x.v === 2 && !x.u);
+const rushed = (x) => x.secs && x.n && x.secs / x.n < 10;
+const mmss = (t) => { t = Math.max(0, Math.round(t)); const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), x = t % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`; };
+const dur = (t) => (t < 60 ? `${Math.round(t)} sec` : `${Math.round(t / 60)} min`);
+// Expand a saved question row. New rows are [id, ok, his wrong answer]; older rows are objects.
+const qrow = (x) => { if (!Array.isArray(x)) return x; const q = QUESTIONS.find((z) => z.id === x[0]); return { i: x[0], o: x[1], y: x[1] ? (q ? q.c[q.a] : '') : x[2], k: q ? q.c[q.a] : '' }; };
+
 /* ---------- app shell ---------- */
 const App = {
-  show(id) { ['home', 'kiosk', 'coach'].forEach((s) => $(s).classList.toggle('hidden', s !== id)); window.scrollTo(0, 0); },
+  show(id) { if (id !== 'kiosk') clearInterval(Kiosk.clock); ['home', 'kiosk', 'coach'].forEach((s) => $(s).classList.toggle('hidden', s !== id)); window.scrollTo(0, 0); },
+  days(all) {
+    const byDay = {}; all.forEach((x) => (byDay[dayKey(new Date(x.d))] = byDay[dayKey(new Date(x.d))] || []).push(x));
+    const keys = Object.keys(byDay).sort().reverse();
+    return keys.map((k, n) => {
+      const list = byDay[k].slice().reverse(); const fin = list.filter(finished); const pass = fin.filter((x) => x.pass).length;
+      const best = fin.reduce((b, x) => Math.max(b, x.score), 0); const full = fin.filter((x) => x.v === 2).length;
+      const label = new Date(list[0].d).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+      return `<details class="day" ${n === 0 ? 'open' : ''}><summary><span><b>${label}</b></span><span>${fin.length} finished · <span class="p">${pass} passed</span>${fin.length ? ` · best ${best}` : ''}${full ? ` · ${full} full` : ''}</span></summary>
+        <div class="hist">${list.map((x) => {
+          const fn = finished(x); const t = new Date(x.d).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+          const tag = !fn ? '<span class="tag gray">UNFINISHED</span>' : `<span class="${x.pass ? 'p' : 'f'}">${x.pass ? 'PASS' : 'FAIL'}</span>`;
+          const meta = [x.v === 2 ? 'full test' : (fn ? 'short format' : ''), x.secs ? dur(x.secs) : '', rushed(x) ? '<span class="tag warn">RUSHED</span>' : '', x.to ? 'time ran out' : ''].filter(Boolean).join(' · ');
+          return `<button class="${fn ? '' : 'unf'}" onclick="Detail.open(${x.d})"><span>${t}${meta ? `<small> ${meta}</small>` : ''}</span><span>${x.score}/${x.n || 32} ${tag} <span class="chev">›</span></span></button>`;
+        }).join('')}</div></details>`;
+    }).join('');
+  },
   home() {
     this.show('home');
-    const h = store.get('history', []);
+    const all = store.get('history', []); const h = all.filter(finished);
     const passes = h.filter((x) => x.pass).length;
     const best = h.reduce((b, x) => Math.max(b, x.score), 0);
     const m = store.get('mastery', {}); const learned = Object.values(m).filter((r) => r.last).length;
     $('stats').innerHTML = `
-      <div class="stat"><b>${h.length}</b>practice tests taken</div>
-      <div class="stat"><b>${h.length ? best + '/32' : '—'}</b>best score</div>
+      <div class="stat"><b>${h.length}</b>Real Tests finished</div>
+      <div class="stat"><b>${h.length ? best : '—'}</b>best score (correct answers)</div>
       <div class="stat"><b>${passes}</b>passed</div>
       <div class="stat"><b>${learned}/${QUESTIONS.length}</b>questions mastered</div>`;
     Home.countdown(); Home.tracker();
@@ -382,9 +416,8 @@ const App = {
         ${breakdownHTML(rows)}
         <div class="btnrow">${weak.map((t) => `<button class="sbtn" onclick="Coach.only('${t}');Coach.start()">Drill: ${TOPICS[t]}</button>`).join('')}
         ${misses ? `<button class="sbtn" onclick="Coach.reviewMisses()">Coach my ${misses} misses</button>` : ''}</div></div>
-      <div class="box"><h3>Real Test history</h3><p class="sub">${h.length ? `Last ${Math.min(h.length, 8)} of ${h.length}. Aim for three passes in a row before test day.` : 'No Real Tests yet. Take one when Coach Mode feels easy.'}</p>
-        <div class="hist">${h.slice(-10).reverse().map((x) => `<button onclick="Detail.open(${x.d})"><span>${fmt(x.d)}</span><span>${x.score}/${x.n || 32} <span class="${x.pass ? 'p' : 'f'}">${x.pass ? 'PASS' : 'FAIL'}</span> <span class="chev">›</span></span></button>`).join('')}</div>
-        ${h.length ? '<p class="sub" style="margin-top:8px">Tap a test to see every question, right and wrong.</p>' : ''}</div>`;
+      <div class="box"><h3>Real Test history</h3><p class="sub">${all.length ? `${h.length} finished${all.length > h.length ? `, ${all.length - h.length} unfinished (not counted)` : ''}. Tap a day, then tap a test to see every question.` : 'No Real Tests yet. Take one when Coach Mode feels easy.'}</p>
+        ${App.days(all)}</div></div>`;
   },
 };
 
@@ -393,7 +426,7 @@ const Home = {
     const today = new Date(); today.setHours(0, 0, 0, 0);
     const days = Math.round((TEST_DAY - today) / 86400000);
     const h = store.get('history', []);
-    let streak = 0; for (let i = h.length - 1; i >= 0 && h[i].pass; i--) streak++;
+    const full = fullTests(h); const fullPass = full.filter((x) => x.pass).length; const goal = Math.min(full.length, 3);
     const verse = '<div class="verse">"I can do all things through Christ which strengtheneth me." Philippians 4:13</div>';
     let big, head, sub;
     const when = TEST_DAY.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
@@ -403,7 +436,7 @@ const Home = {
     $('countdown').innerHTML = `
       <div class="num">${big}${typeof big === 'number' ? '<small>days</small>' : ''}</div>
       <div class="txt"><b>${head}</b><span>${sub}</span></div>
-      <div class="goal">Goal: pass 3 Real Tests in a row before test day. <b>${Math.min(streak, 3)} of 3</b>${streak >= 3 ? ' ✅ Ready!' : ''}<div class="gbar"><i style="width:${Math.min(streak, 3) / 3 * 100}%"></i></div></div>
+      <div class="goal">Goal: finish 3 full Real Tests (all 32 questions, timed) before test day. <b>${goal} of 3</b>${full.length ? ` · ${fullPass} passed` : ''}${goal >= 3 ? ' ✅' : ''}<div class="gbar"><i style="width:${goal / 3 * 100}%"></i></div></div>
       ${verse}`;
   },
   tracker() {
@@ -442,8 +475,8 @@ const Detail = {
     let body;
     if (!t.qs) body = '<p class="sub">Question-by-question details started being saved on Dec 9. This test was taken before that, so only the score was kept.</p>';
     else {
-      const list = t.qs.map((x, n) => ({ ...x, n: n + 1, q: QUESTIONS.find((q) => q.id === x.i) })).filter((x) => x.q && (filter === 'all' || (filter === 'missed' ? !x.o : x.o)));
-      const misses = t.qs.filter((x) => !x.o).length;
+      const list = t.qs.map(qrow).map((x, n) => ({ ...x, n: n + 1, q: QUESTIONS.find((q) => q.id === x.i) })).filter((x) => x.q && (filter === 'all' || (filter === 'missed' ? !x.o : x.o)));
+      const misses = t.qs.map(qrow).filter((x) => !x.o).length;
       body = `<div class="chips" style="margin:14px 0 4px">
           <button class="chip ${filter === 'all' ? 'on' : ''}" onclick="Detail.open(${d},'all')">All ${t.qs.length}</button>
           <button class="chip ${filter === 'missed' ? 'on' : ''}" onclick="Detail.open(${d},'missed')">Missed ${misses}</button>
@@ -459,14 +492,14 @@ const Detail = {
         </div></div>`).join('') : '<p class="sub">Nothing here.</p>');
     }
     let el = $('detail'); if (!el) { el = document.createElement('div'); el.id = 'detail'; el.className = 'dt'; document.body.appendChild(el); el.addEventListener('click', (e) => { if (e.target === el) Detail.close(); }); }
-    el.innerHTML = `<div class="pane"><div class="top"><div><h2>Real Test · ${t.score}/${t.n || 32} <span style="color:${t.pass ? 'var(--good)' : 'var(--bad)'}">${t.pass ? 'PASS' : 'FAIL'}</span></h2><div class="sub" style="color:var(--muted);margin-top:4px">${when}${t.n && t.n < 32 ? ` · ended at question ${t.n}` : ''}</div></div><button class="x" onclick="Detail.close()">Close ✕</button></div>
+    el.innerHTML = `<div class="pane"><div class="top"><div><h2>Real Test · ${t.score}/${t.n || 32} <span style="color:${t.pass ? 'var(--good)' : 'var(--bad)'}">${t.pass ? 'PASS' : 'FAIL'}</span></h2><div class="sub" style="color:var(--muted);margin-top:4px">${when}${t.n && t.n < 32 ? ` · ended at question ${t.n}` : ''}${t.secs ? ` · took ${dur(t.secs)}` : ''}${rushed(t) ? ' · <b style="color:#b45309">rushed (under 10 sec per question)</b>' : ''}${!finished(t) ? ' · <b>unfinished, not counted</b>' : t.v !== 2 ? ' · short format (stopped at 26 right)' : ''}</div></div><button class="x" onclick="Detail.close()">Close ✕</button></div>
       ${t.rows ? breakdownHTML(t.rows) : ''}${body}</div>`;
     el.classList.remove('hidden'); document.body.style.overflow = 'hidden'; el.scrollTop = 0;
   },
   close() { const el = $('detail'); if (el) el.classList.add('hidden'); document.body.style.overflow = ''; },
   coach(d) {
     const t = store.get('history', []).find((x) => x.d === d); if (!t || !t.qs) return;
-    const ids = new Set(t.qs.filter((x) => !x.o).map((x) => x.i));
+    const ids = new Set(t.qs.map(qrow).filter((x) => !x.o).map((x) => x.i));
     this.close(); App.show('coach'); Track.coachSession(); Sync.queue();
     Coach.queue = shuffle(QUESTIONS.filter((q) => ids.has(q.id))).map(present);
     Coach.total = Coach.queue.length; Coach.done = 0; Coach.firstTry = 0; Coach.streak = 0; Coach.best = 0; Coach.missedOnce = new Set(); Coach.rows = {};
@@ -477,7 +510,13 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') Detail.clo
 
 /* ---------- REAL TEST (kiosk) ---------- */
 const Kiosk = {
-  opts: { tally: true, early: true, feedback: true },
+  opts: { tally: true, feedback: true },
+  LIMIT: 2 * 60 * 60,
+  tick() {
+    const left = this.LIMIT - (Date.now() - this.t0) / 1000; const el = $('k-timer');
+    if (el) { el.textContent = `⏱ ${mmss(left)} left`; el.classList.toggle('low', left < 600); }
+    if (left <= 0 && !this.ended) { this.timeUp = true; this.finish(); }
+  },
   build() {
     // 32 questions: about 6 sign-identification questions and 26 rules-of-the-road, spread across topics.
     const signs = shuffle(QUESTIONS.filter((q) => q.t === 'signs' && q.s)).slice(0, 6);
@@ -508,18 +547,21 @@ const Kiosk = {
           <li>Read each question, touch your answer, then touch <b>SUBMIT</b>.</li>
           <li>Each question has three possible answers. Only one is correct.</li>
           <li>You cannot go back to a question after you submit it.</li>
-          <li>The test stops as soon as you miss <b>7</b> (you can no longer reach 26) or reach <b>26</b> correct.</li>
+          <li>You have <b>2 hours</b> to finish. The clock starts when you touch BEGIN TEST and keeps running until the end.</li>
+          <li>You must answer <b>all 32 questions</b>. The test ends early only if you miss <b>7</b>, because then you can no longer pass.</li>
+          <li>There is no skipping and no going back. Read every word of each question before you answer.</li>
+          <li>Only finished tests count. If you QUIT, the test is saved as unfinished.</li>
         </ul>
         <div style="margin-top:18px;padding-top:12px;border-top:1px solid #e1e6ec">
           <label class="opt"><input type="checkbox" id="o-fb" ${o.feedback ? 'checked' : ''}> Show right or wrong after each answer (like the DMV's own online sample test)</label>
           <label class="opt"><input type="checkbox" id="o-tally" ${o.tally ? 'checked' : ''}> Show running count of correct / incorrect</label>
-          <label class="opt"><input type="checkbox" id="o-early" ${o.early ? 'checked' : ''}> Stop the test at 7 wrong or 26 right, like the real test</label>
         </div>
       </div>
       <div class="k-foot"><button class="k-btn alt" onclick="App.home()">EXIT</button><button class="k-btn" onclick="Kiosk.start()">BEGIN TEST</button></div>`;
   },
   start() {
-    this.opts.tally = $('o-tally').checked; this.opts.feedback = $('o-fb').checked; this.opts.early = $('o-early').checked;
+    this.opts.tally = $('o-tally').checked; this.opts.feedback = $('o-fb').checked;
+    this.t0 = Date.now(); this.ended = false; clearInterval(this.clock); this.clock = setInterval(() => Kiosk.tick(), 1000); this.tick();
     this.qs = this.build(); this.i = 0; this.ok = 0; this.bad = 0; this.sel = null; this.log = [];
     this.render();
   },
@@ -555,27 +597,32 @@ const Kiosk = {
     this.advance();
   },
   updateTally() { const b = document.querySelectorAll('.k-tally .box'); if (b.length) { b[0].textContent = this.ok; b[1].textContent = this.bad; } },
-  quit() { if (this.log.length && !window.confirmQuit) { window.confirmQuit = true; $('k-msg').innerHTML = '<div class="k-msg">Touch QUIT again to end the test and see your results.</div>'; setTimeout(() => (window.confirmQuit = false), 4000); return; } window.confirmQuit = false; this.log.length ? this.finish() : App.home(); },
+  quit() { if (this.log.length && !window.confirmQuit) { window.confirmQuit = true; $('k-msg').innerHTML = '<div class="k-msg">Touch QUIT again to end the test and see your results.</div>'; setTimeout(() => (window.confirmQuit = false), 4000); return; } window.confirmQuit = false; clearInterval(this.clock); this.log.length ? this.finish(true) : App.home(); },
   advance() {
     this.locked = false;
     const q = this.qs[this.i];
     this.i++;
-    const decided = this.ok >= 26 || this.bad > this.qs.length - 26;
-    if (this.i >= this.qs.length || (this.opts.early && decided)) return this.finish();
+    if (this.i >= this.qs.length || this.bad > this.qs.length - 26) return this.finish();
     this.render();
   },
-  finish() {
-    const pass = this.ok >= 26; const score = this.ok; this.locked = false;
+  finish(quit) {
+    if (this.ended) return; this.ended = true; clearInterval(this.clock); $('k-timer').textContent = '';
+    const pass = this.ok >= 26 && !quit; const score = this.ok; this.locked = false; const timeUp = this.timeUp; this.timeUp = false;
+    const secs = Math.round((Date.now() - this.t0) / 1000);
     const h = store.get('history', []);
     const rows = {}; this.log.forEach((x) => { const r = (rows[x.q.t] = rows[x.q.t] || { n: 0, ok: 0 }); r.n++; if (x.ok) r.ok++; });
-    h.push({ d: Date.now(), score, pass, n: this.log.length, bad: this.bad, rows, qs: this.log.map((x) => ({ i: x.q.id, y: x.your, k: x.q.c[x.q.a], o: x.ok ? 1 : 0 })) }); store.set('history', h.slice(-40)); Sync.sync();
+    const rec = { v: 2, d: Date.now(), s: this.t0, secs, score, pass, n: this.log.length, bad: this.bad, rows, qs: this.log.map((x) => (x.ok ? [x.q.id, 1] : [x.q.id, 0, x.your])) };
+    if (quit) rec.u = 1; if (timeUp) rec.to = 1;
+    h.push(rec); store.set('history', h.slice(-150)); Sync.sync();
     $('k-qn').textContent = 'Test complete';
-    const stopped = this.log.length < this.qs.length ? (pass ? `The test ended at question ${this.log.length} because you reached 26 correct.` : `The test ended at question ${this.log.length} because you missed 7. On the real test, that is a fail.`) : '';
+    const stopped = quit ? `You quit at question ${this.log.length}. This test is saved as unfinished and does not count. Finish all 32 next time.` : timeUp ? 'Time ran out. On the real test, unanswered questions count as wrong.' : this.log.length < this.qs.length ? `The test ended at question ${this.log.length} because you missed 7. On the real test, that is a fail.` : '';
+    const rush = !quit && this.log.length && secs / this.log.length < 10 ? `<div class="k-note" style="margin-top:4px;color:#b45309"><b>Slow down.</b> That was ${dur(secs)}, under 10 seconds per question. On test day, read every word.</div>` : '';
     $('k-panel').innerHTML = `
       <div class="k-result">
-        <div class="big ${pass ? 'pass' : 'fail'}">${pass ? 'PASSED' : 'NOT PASSED'}</div>
+        <div class="big ${quit ? '' : pass ? 'pass' : 'fail'}">${quit ? 'UNFINISHED' : pass ? 'PASSED' : 'NOT PASSED'}</div>
         <div class="sc">You answered <b>${this.ok}</b> of ${this.log.length} correctly. ${pass ? '' : `You needed 26 of 32.`}</div>
         ${stopped ? `<div class="k-note" style="margin-top:4px">${stopped}</div>` : ''}
+        <div class="k-note" style="margin-top:4px">Time: ${dur(secs)}</div>${rush}
         <div class="k-note" style="margin-top:6px">${pass ? 'Great work. Keep it sharp with Coach Mode until test day.' : 'Every miss below is a point you can win back. Try Coach Mode on your weakest topic.'}</div>
         ${breakdownHTML(rows)}
       </div>
