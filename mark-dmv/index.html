@@ -274,6 +274,7 @@
 
 <script src="signs.js"></script>
 <script src="questions.js"></script>
+<script src="fresh.js"></script>
 <script>
 /* ---------- helpers ---------- */
 const $ = (id) => document.getElementById(id);
@@ -436,7 +437,7 @@ const App = {
       <div class="stat"><b>${h.length}</b>full Real Tests</div>
       <div class="stat"><b>${h.length ? best + '/32' : '—'}</b>best full test</div>
       <div class="stat"><b>${passes}</b>passed</div>
-      <div class="stat"><b>${learned}/${QUESTIONS.length}</b>questions mastered</div>`;
+      <div class="stat"><b>${learned}/${QUESTIONS.filter((q) => !q.fresh).length}</b>questions mastered</div>`;
     Home.countdown(); Home.tracker();
     const ts = topicStats(); const seenTopics = Object.keys(ts).filter((t) => ts[t].seen);
     const rows = {}; seenTopics.forEach((t) => (rows[t] = { n: ts[t].seen, ok: ts[t].right }));
@@ -554,20 +555,28 @@ const Kiosk = {
   },
   build() {
     // 32 questions: about 6 sign-identification questions and 26 rules-of-the-road, spread across topics.
-    const signs = shuffle(QUESTIONS.filter((q) => q.t === 'signs' && q.s)).slice(0, 6);
+    // Least-seen first, so the fresh Real Test questions come up before the ones he has drilled many times.
+    const m = store.get('mastery', {}); const seen = (q) => (m[q.id] ? m[q.id].seen : 0) + Math.random() * 0.9;
+    const bySeen = (a) => a.map((q) => [seen(q), q]).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
+    const signs = bySeen(QUESTIONS.filter((q) => q.t === 'signs' && q.s)).slice(0, 6);
     const rest = QUESTIONS.filter((q) => q.t !== 'signs');
     const byTopic = {}; rest.forEach((q) => (byTopic[q.t] = byTopic[q.t] || []).push(q));
-    Object.keys(byTopic).forEach((t) => (byTopic[t] = shuffle(byTopic[t])));
+    Object.keys(byTopic).forEach((t) => (byTopic[t] = bySeen(byTopic[t]).reverse()));
     const picked = []; const keys = shuffle(Object.keys(byTopic));
     while (picked.length < 26 && keys.some((k) => byTopic[k].length)) {
       for (const k of keys) { if (picked.length >= 26) break; if (byTopic[k].length) picked.push(byTopic[k].pop()); }
     }
     return shuffle(signs.concat(picked)).map(Kiosk.three).map(present);
   },
-  // The DMV format uses three answer choices: keep the right one plus two random wrong ones.
+  // The DMV format uses three answer choices: keep the right one plus two wrong ones.
+  // Pick wrong answers close in length to the right one (and one at least as long when possible),
+  // so "pick the longest answer" never gives it away.
   three(q) {
     if (q.c.length <= 3) return q;
-    const wrong = shuffle(q.c.map((_, i) => i).filter((i) => i !== q.a)).slice(0, 2);
+    const L = q.c[q.a].length;
+    const others = shuffle(q.c.map((_, i) => i).filter((i) => i !== q.a)).sort((x, y) => Math.abs(q.c[x].length - L) - Math.abs(q.c[y].length - L));
+    const wrong = others.slice(0, 2);
+    if (wrong.every((i) => q.c[i].length < L)) { const longer = others.find((i) => q.c[i].length >= L); if (longer !== undefined) wrong[1] = longer; }
     const keep = [q.a, ...wrong].sort((x, y) => x - y);
     return { ...q, c: keep.map((i) => q.c[i]), a: keep.indexOf(q.a) };
   },
@@ -741,7 +750,7 @@ const Coach = {
         ${Object.values(store.get('mastery', {})).some((r) => !r.last) ? `<button class="c-next" style="margin:0 0 14px;background:#fff3dc;color:#8a5200" onclick="Coach.reviewMisses()">Coach me on every question I've missed</button>` : ''}
         ${weak ? `<div class="c-fb bad" style="margin:0 0 14px"><div class="h">Your weakest topic right now</div>${TOPICS[weak]}: ${ts[weak].right}/${ts[weak].seen} correct so far. <a href="#" onclick="Coach.only('${weak}');return false">Drill just this →</a></div>` : ''}
         <div class="c-row"><label>Topics</label><div class="chips" id="c-topics">
-          ${Object.keys(TOPICS).map((t) => `<button class="chip ${this.topics.has(t) ? 'on' : ''}" onclick="Coach.toggle('${t}')">${TOPICS[t]} <small>${QUESTIONS.filter((q) => q.t === t).length}</small></button>`).join('')}
+          ${Object.keys(TOPICS).map((t) => `<button class="chip ${this.topics.has(t) ? 'on' : ''}" onclick="Coach.toggle('${t}')">${TOPICS[t]} <small>${QUESTIONS.filter((q) => q.t === t && !q.fresh).length}</small></button>`).join('')}
         </div></div>
         <div class="c-row"><label>How many questions?</label><div class="chips">
           ${[10, 20, 40, 0].map((n) => `<button class="chip ${this.size === n ? 'on' : ''}" onclick="Coach.size=${n};Coach.setup()">${n || 'All'}</button>`).join('')}
@@ -765,7 +774,7 @@ const Coach = {
   toggle(t) { this.topics.has(t) ? this.topics.delete(t) : this.topics.add(t); if (!this.topics.size) this.topics.add(t); this.setup(); },
   only(t) { this.topics = new Set([t]); this.focusWeak = true; this.setup(); },
   start() {
-    let pool = QUESTIONS.filter((q) => this.topics.has(q.t));
+    let pool = QUESTIONS.filter((q) => this.topics.has(q.t) && !q.fresh);
     const m = store.get('mastery', {});
     if (this.focusWeak) {
       const score = (q) => { const r = m[q.id]; if (!r) return 0.5; return r.right / r.seen - (r.last ? 0 : 0.5); };
